@@ -1,7 +1,7 @@
 from pathlib import Path
 import json,sys,re
 from PySide6.QtCore import QDate,QTime,QProcess
-from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QGroupBox,QLabel,QPushButton,QDateEdit,QTimeEdit,QSpinBox,QComboBox,QPlainTextEdit,QCheckBox,QMessageBox,QLineEdit,QScrollArea,QWidget,QDialogButtonBox)
+from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QGroupBox,QLabel,QPushButton,QDateEdit,QTimeEdit,QSpinBox,QComboBox,QPlainTextEdit,QMessageBox,QLineEdit,QScrollArea,QWidget,QDialogButtonBox)
 from .otj import ACTIVITIES,DEFAULT_PRESETS,validate_batch,semester_presets
 
 class Session(QGroupBox):
@@ -38,7 +38,7 @@ class OTJDialog(QDialog):
         self.session_area=QWidget(); self.session_layout=QVBoxLayout(self.session_area); form.addWidget(self.session_area)
         self.sessions=[]; self.mode.currentIndexChanged.connect(self.load_sessions); self.load_sessions()
         save=QPushButton('Manage saved presets…'); save.clicked.connect(self.save_presets); form.addWidget(save)
-        self.confirm=QCheckBox('These are completed qualifying activities; I checked Timelog for duplicates.'); form.addWidget(self.confirm)
+        reminder=QLabel('Log completed qualifying activities only. Check Timelog for duplicates before opening a form.'); reminder.setWordWrap(True); reminder.setObjectName('muted'); form.addWidget(reminder)
         self.start=QPushButton('Open OneAdvanced'); self.start.setObjectName('primary'); self.start.clicked.connect(self.open_browser); layout.addWidget(self.start)
         self.status=QLabel('Nothing is submitted automatically.'); self.status.setWordWrap(True); layout.addWidget(self.status)
         self.next=QPushButton('Fill open form'); self.next.hide(); self.next.setEnabled(False); self.next.clicked.connect(self.advance); layout.addWidget(self.next)
@@ -73,7 +73,6 @@ class OTJDialog(QDialog):
         if dialog.exec()!=QDialog.DialogCode.Accepted: return
         self.store.data.setdefault('otj_semesters',{})[mode]=[e.preset() for e in editors]; self.store.save(); self.load_sessions(); self.status.setText('Presets saved.')
     def open_browser(self):
-        if not self.confirm.isChecked(): QMessageBox.warning(self,'Review required','Confirm eligibility and check existing entries first.'); return
         entries=[s.entry(self.day.date().toString('yyyy-MM-dd')) for i,s in enumerate(self.sessions) if s.isChecked()]
         try: validate_batch(entries)
         except ValueError as e: QMessageBox.warning(self,'Check entry',str(e)); return
@@ -97,7 +96,7 @@ class OTJDialog(QDialog):
         if self.sent and QMessageBox.question(self,'Review previous entry','Have you manually submitted or cancelled the previous form and checked the result?')!=QMessageBox.StandardButton.Yes: return
         self.next.setEnabled(False); self.process.write(b'next\n'); self.status.setText('Filling form…')
     def ended(self,*args):
-        self.editor.setEnabled(True); self.start.show(); self.next.hide(); self.next.setEnabled(False); self.finish.hide(); self.finish.setEnabled(False); self.confirm.setChecked(False)
+        self.editor.setEnabled(True); self.start.show(); self.next.hide(); self.next.setEnabled(False); self.finish.hide(); self.finish.setEnabled(False)
     def stop(self):
         if self.process and self.process.state()!=QProcess.ProcessState.NotRunning:
             self.process.write(b'finish\n'); self.process.closeWriteChannel(); self.next.setEnabled(False); self.finish.setEnabled(False)

@@ -1,13 +1,17 @@
 from datetime import datetime
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QStyle
-from PySide6.QtWidgets import (QMainWindow,QWidget,QFrame,QVBoxLayout,QHBoxLayout,QGridLayout,QLabel,QPushButton,QLineEdit,QComboBox,QCheckBox,QDialog,QFormLayout,QDialogButtonBox,QFileDialog,QMessageBox,QScrollArea,QButtonGroup)
+from PySide6.QtWidgets import (QMainWindow,QWidget,QFrame,QVBoxLayout,QHBoxLayout,QGridLayout,QLabel,QPushButton,QLineEdit,QComboBox,QCheckBox,QDialog,QFormLayout,QDialogButtonBox,QFileDialog,QMessageBox,QScrollArea,QButtonGroup,QApplication)
 from .storage import new_shortcut
 from .tools_ui import ActivityDialog, CalculatorDialog
 from .otj_ui import OTJDialog
 from .karaoke import KaraokeDialog
-from PySide6.QtGui import QFont
 from .actions import ACTIONS, launch
+from .theme import THEMES, apply_theme
+from .productivity import TOOLS
+from .notes import find_notes, display_title
+from .notes_ui import NotesDialog
+from .workspace_ui import WorkspaceDialog
 
 CATEGORIES = ['Development', 'Entertainment', 'Everyday', 'Finance', 'Health', 'Household', 'Shopping', 'System', 'Transport', 'Travel', 'University', 'Other']
 
@@ -50,7 +54,7 @@ class ShortcutDialog(QDialog):
         super().__init__(parent); self.existing=existing; self.result_data=None
         self.setWindowTitle('Edit shortcut' if existing else 'Create shortcut'); self.setMinimumWidth(480)
         layout=QFormLayout(self); layout.setSpacing(14)
-        self.name=QLineEdit(); self.category=QComboBox(); self.category.addItems(sorted(set(CATEGORIES)|{s['category'] for s in parent.store.data['shortcuts']})); self.category.setCurrentText('Everyday'); self.kind=QComboBox(); self.kind.addItems(ACTIONS.keys()); self.target=QLineEdit(); self.icon=QComboBox(); self.icon.setStyleSheet('font-family: "Segoe UI Emoji";'); [self.icon.addItem(e+"  "+n,e) for e,n in EMOJIS]; self.fav=QCheckBox('Show on home dashboard')
+        self.name=QLineEdit(); self.category=QComboBox(); self.category.addItems(sorted(set(CATEGORIES)|{s['category'] for s in parent.store.data['shortcuts']})); self.category.setCurrentText('Everyday'); self.kind=QComboBox(); self.kind.addItems(list(ACTIONS)); self.target=QLineEdit(); self.icon=QComboBox(); self.icon.setStyleSheet('font-family: "Segoe UI Emoji";'); [self.icon.addItem(e+"  "+n,e) for e,n in EMOJIS]; self.fav=QCheckBox('Show on home dashboard')
         layout.addRow('Name',self.name); layout.addRow('Category',self.category); layout.addRow('Type',self.kind)
         row=QHBoxLayout(); row.addWidget(self.target); row.addWidget(button('Browse',self.browse)); layout.addRow('Target',row)
         layout.addRow('Icon',self.icon); layout.addRow('',self.fav)
@@ -82,58 +86,113 @@ class MainWindow(QMainWindow):
         side.addWidget(label('✦  Digital\n     Assistant','logo')); side.addSpacing(22); self.nav=QButtonGroup(self); self.nav.setExclusive(True)
         for name in ('Home','Shortcuts','Tools','Settings'):
             b=button(name,lambda checked=False,n=name:self.navigate(n),'nav'); b.setProperty('page',name); b.setIcon(standard_icon(b,{'Home':'SP_DirHomeIcon','Shortcuts':'SP_FileDialogListView','Settings':'SP_FileDialogDetailedView','Tools':'SP_FileDialogContentsView'}[name])); b.setCheckable(True); self.nav.addButton(b); side.addWidget(b); b.setChecked(name=='Home')
-        side.addStretch(); side.addWidget(label('LOCAL  •  V0.3.3','muted')); outer.addWidget(sidebar)
+        side.addStretch(); side.addWidget(label('LOCAL  •  V0.4','muted')); outer.addWidget(sidebar)
         main=QWidget(); mainlayout=QVBoxLayout(main); mainlayout.setContentsMargins(26,24,26,16); mainlayout.setSpacing(14); outer.addWidget(main,1)
-        header=QHBoxLayout(); self.heading=label('Good evening!','hero'); header.addWidget(self.heading,1); header.addWidget(button('+ New shortcut',self.add,'primary')); mainlayout.addLayout(header)
+        header=QHBoxLayout(); self.heading=label('Good evening!','hero'); header.addWidget(self.heading,1); self.new_button=button('+ New shortcut',self.add,'primary'); header.addWidget(self.new_button); mainlayout.addLayout(header)
         self.subtitle=label('Your personal shortcuts, all in one place.','muted'); mainlayout.addWidget(self.subtitle)
         self.search=QLineEdit(); self.search.setPlaceholderText('Search shortcuts by name, category or type…'); self.search.textChanged.connect(self.render); mainlayout.addWidget(self.search)
         scroll=QScrollArea(); scroll.setWidgetResizable(True); self.content=QWidget(); self.body=QVBoxLayout(self.content); self.body.setContentsMargins(0,6,8,8); self.body.setSpacing(14); scroll.setWidget(self.content); mainlayout.addWidget(scroll,1)
         self.status=label('Ready','muted'); mainlayout.addWidget(self.status); self.render()
     def navigate(self,page):
-        self.page=page; self.category=None; self.search.clear(); self.render()
+        self.page=page; self.category=None
+        for b in self.nav.buttons(): b.setChecked(b.property('page')==page)
+        self.search.clear(); self.render()
     def clear(self,layout):
         while layout.count():
             item=layout.takeAt(0)
-            if item.widget(): item.widget().deleteLater()
+            if item.widget():
+                item.widget().hide(); item.widget().deleteLater()
             elif item.layout(): self.clear(item.layout())
     def render(self,*_):
         self.clear(self.body); q=self.search.text().strip().lower(); all_items=self.store.data['shortcuts']; items=[s for s in all_items if q in ' '.join(str(s[k]) for k in ('name','category','kind')).lower() and (not self.category or s['category']==self.category)]
         hour=datetime.now().hour; self.heading.setText(('Good morning!' if hour<12 else 'Good afternoon!' if hour<18 else 'Good evening!') if self.page=='Home' else self.page)
-        self.search.setVisible(self.page in ('Home','Shortcuts')); self.subtitle.setText('Your personal shortcuts, all in one place.' if self.page=='Home' else 'Manage your personal workspace.')
+        self.search.setVisible(self.page in ('Home','Shortcuts')); self.new_button.setVisible(self.page in ('Home','Shortcuts'))
+        self.search.setPlaceholderText('Search shortcuts, tools and notes…' if self.page=='Home' else 'Search shortcuts by name, category or type…')
+        self.subtitle.setText({'Home':'Your everyday tools and favourite shortcuts.','Shortcuts':'Open and organise your saved shortcuts.','Tools':'Launch a tool or pin it to your homepage.','Settings':'Personalise your assistant.'}[self.page])
         if self.page=='Tools':
-            self.body.addWidget(label('Quick tools','section'))
-            self.body.addWidget(button('🎓  OneAdvanced OTJ Assistant',lambda:OTJDialog(self,self.store).exec(),'primary'))
-            self.body.addWidget(button('🎤  Karaoke',lambda:KaraokeDialog(self).exec()))
-            self.body.addWidget(button('🧮  Calculator',lambda:CalculatorDialog(self).exec(),'primary'))
-            self.body.addWidget(button('📝  Log activity to spreadsheet',lambda:ActivityDialog(self,self.store).exec()))
-            self.body.addWidget(label('Activities are saved directly to your selected Google Sheet.','muted'))
+            self.tool_section('All tools',list(TOOLS))
+            self.body.addWidget(label('Technical activities are saved directly to your selected Google Sheet.','muted'))
         elif self.page=='Settings':
-            self.body.addWidget(label('Local configuration','section')); path=label(str(self.store.path),'muted'); path.setWordWrap(True); path.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse); self.body.addWidget(path); self.body.addWidget(label('Version 0.3.3 • Dark theme • No account required','muted'))
+            self.body.addWidget(label('Appearance','section'))
+            panel=QFrame(); panel.setObjectName('panel'); f=QFormLayout(panel); f.setContentsMargins(16,14,16,14)
+            theme=QComboBox(); theme.setAccessibleName('Theme'); theme.addItems(list(THEMES)); theme.setCurrentText(self.store.data['theme']); theme.currentTextChanged.connect(self.change_theme); f.addRow('Theme',theme)
+            hint=label('Changes take effect immediately and are saved for next time.','muted'); hint.setWordWrap(True); f.addRow(hint); self.body.addWidget(panel)
+            self.body.addWidget(label('Local configuration','section')); path=label(str(self.store.path),'muted'); path.setWordWrap(True); path.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse); self.body.addWidget(path); self.body.addWidget(label('Version 0.4 • Notes and preferences are saved locally','muted'))
         elif self.page=='Home' and not q and not self.category:
+            self.tool_section('Quick actions',self.store.data['pinned_tools'])
+            self.note_section('Pinned notes',[n for n in find_notes(self.store.data['notes']) if n['pinned']],show_empty=False)
             self.section('Favourites',[s for s in items if s['favourite']]); self.body.addWidget(label('Browse categories','section')); cats=QGridLayout()
             for i,c in enumerate(sorted({s['category'] for s in all_items})):
                 cats.addWidget(button(c,lambda checked=False,c=c:self.filter_category(c)),i//3,i%3)
             self.body.addLayout(cats)
-            self.body.addWidget(label('Your workspace','section')); summary=QFrame(); summary.setObjectName('panel'); sl=QHBoxLayout(summary); sl.setContentsMargins(14,10,14,10); sl.addWidget(label(f"{len(all_items)} shortcuts",'tiletitle')); sl.addWidget(label(f"{sum(bool(s['favourite']) for s in all_items)} favourites",'muted')); sl.addStretch(); self.body.addWidget(summary)
+            self.body.addWidget(label('Shortcut overview','section')); summary=QFrame(); summary.setObjectName('panel'); sl=QHBoxLayout(summary); sl.setContentsMargins(14,10,14,10); sl.addWidget(label(f"{len(all_items)} shortcuts",'tiletitle')); sl.addWidget(label(f"{sum(bool(s['favourite']) for s in all_items)} favourites",'muted')); sl.addStretch(); self.body.addWidget(summary)
             lookup={s['id']:s for s in all_items}; self.recent_section([lookup[i] for i in self.store.data['recent'] if i in lookup][:6])
         else:
-            self.section('Search results' if q else self.category or 'All shortcuts',items)
+            if self.page=='Home' and q:
+                matches=[ident for ident,(name,description,_) in TOOLS.items() if q in (name+' '+description).lower()]
+                if matches: self.tool_section('Matching tools',matches)
+                self.note_section('Matching notes',find_notes(self.store.data['notes'],q),show_empty=False)
+            self.section('Matching shortcuts' if q else self.category or 'All shortcuts',items)
             if self.category: self.body.addWidget(button('Show all shortcuts',lambda:self.navigate('Shortcuts')))
         self.body.addStretch()
+    def change_theme(self,name):
+        try: self.store.set_theme(name)
+        except Exception as exc:
+            QMessageBox.warning(self,'Cannot save theme',str(exc)); self.render(); return
+        apply_theme(QApplication.instance(),name,self); self.status.setText('Theme: '+name)
+
+    def open_tool(self,ident):
+        factories={'notes':lambda:NotesDialog(self,self.store), 'workspace':lambda:WorkspaceDialog(self),
+                   'calculator':lambda:CalculatorDialog(self), 'activity':lambda:ActivityDialog(self,self.store),
+                   'karaoke':lambda:KaraokeDialog(self), 'otj':lambda:OTJDialog(self,self.store)}
+        factories[ident]().exec()
+        if ident=='notes': self.render()
+
+    def toggle_tool(self,ident):
+        try: self.store.toggle_tool(ident); self.render()
+        except Exception as exc: QMessageBox.warning(self,'Cannot save pin',str(exc))
+
+    def tool_section(self,title,idents):
+        self.body.addWidget(label(title,'section'))
+        if not idents:
+            self.body.addWidget(button('Pin tools from the Tools page',lambda:self.navigate('Tools'))); return
+        grid=QGridLayout(); grid.setSpacing(10); columns=3 if self.width()>=1000 else 2
+        for i,ident in enumerate(idents):
+            name,description,emoji=TOOLS[ident]; pinned=ident in self.store.data['pinned_tools']
+            tile=ShortcutTile(lambda ident=ident:self.open_tool(ident)); tile.setAccessibleName('Open '+name); tile.setToolTip(description)
+            layout=QVBoxLayout(tile); layout.setContentsMargins(12,8,12,10); layout.setSpacing(5)
+            top=QHBoxLayout(); icon=label(emoji); icon.setStyleSheet('font-family: "Segoe UI Emoji"; font-size: 21px;'); top.addWidget(icon); top.addStretch()
+            pin=button('★' if pinned else '☆',lambda checked=False,ident=ident:self.toggle_tool(ident),'mini'); pin.setToolTip(('Unpin ' if pinned else 'Pin ')+name); pin.setAccessibleName(('Unpin ' if pinned else 'Pin ')+name); top.addWidget(pin); layout.addLayout(top)
+            heading=label(name,'tiletitle'); heading.setWordWrap(True); layout.addWidget(heading)
+            detail=label(description,'muted'); detail.setWordWrap(True); layout.addWidget(detail); layout.addStretch(); grid.addWidget(tile,i//columns,i%columns)
+        for c in range(columns): grid.setColumnStretch(c,1)
+        self.body.addLayout(grid)
+
+    def note_section(self,title,notes,show_empty=False):
+        if not notes and not show_empty: return
+        self.body.addWidget(label(title,'section'))
+        for note in notes:
+            name=display_title(note); short=name[:65]+('…' if len(name)>65 else '')
+            b=button(('★  ' if note['pinned'] else '📝  ')+short,lambda checked=False,ident=note['id']:self.open_note(ident),'recent'); b.setToolTip(name); self.body.addWidget(b)
+
+    def open_note(self,ident):
+        NotesDialog(self,self.store,ident).exec(); self.render()
+
     def filter_category(self,c):
         self.page='Shortcuts'; self.category=c
         for b in self.nav.buttons(): b.setChecked(b.property('page')=='Shortcuts')
         self.render()
     def section(self,title,items):
         self.body.addWidget(label(title,'section'))
-        if not items: self.body.addWidget(label('Nothing here yet. Add or favourite a shortcut to get started.','muted')); return
+        if not items: self.body.addWidget(label('No matching shortcuts.' if self.search.text().strip() else 'Nothing here yet. Add or favourite a shortcut to get started.','muted')); return
         grid=QGridLayout(); grid.setSpacing(10)
         columns=5 if self.width()>=1250 else 4 if self.width()>=1000 else 3 if self.width()>=820 else 2
         for i,s in enumerate(items):
             tile=ShortcutTile(lambda s=s:self.run(s)); tile.setMinimumWidth(120); tile.setToolTip(s['target']); tile.setAccessibleName('Open '+s['name'])
-            lay=QVBoxLayout(tile); lay.setContentsMargins(12,10,12,12); lay.setSpacing(6)
-            top=QHBoxLayout(); icon=label(emoji_for(s)); icon.setStyleSheet('font-family: "Segoe UI Emoji"; font-size: 25px;'); top.addWidget(icon); top.addStretch()
-            top.addWidget(button('★' if s['favourite'] else '☆',lambda checked=False,s=s:self.favourite(s),'mini')); top.addWidget(button('⋯',lambda checked=False,s=s:self.edit_menu(s),'mini')); lay.addLayout(top)
+            lay=QVBoxLayout(tile); lay.setContentsMargins(12,8,12,10); lay.setSpacing(5)
+            top=QHBoxLayout(); icon=label(emoji_for(s)); icon.setStyleSheet('font-family: "Segoe UI Emoji"; font-size: 22px;'); top.addWidget(icon); top.addStretch()
+            fav=button('★' if s['favourite'] else '☆',lambda checked=False,s=s:self.favourite(s),'mini'); fav.setToolTip('Remove from favourites' if s['favourite'] else 'Add to favourites'); fav.setAccessibleName(('Unfavourite ' if s['favourite'] else 'Favourite ')+s['name']); top.addWidget(fav)
+            menu=button('⋯',lambda checked=False,s=s:self.edit_menu(s),'mini'); menu.setToolTip('Manage shortcut'); menu.setAccessibleName('Manage '+s['name']); top.addWidget(menu); lay.addLayout(top)
             title=label(s['name'],'tiletitle'); title.setWordWrap(True); lay.addWidget(title)
             detail=label(s['category']+' · '+s['kind'],'muted'); detail.setWordWrap(True); lay.addWidget(detail); lay.addStretch()
             grid.addWidget(tile,i//columns,i%columns)

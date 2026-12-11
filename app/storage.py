@@ -1,5 +1,8 @@
 from pathlib import Path
 import json, os, uuid
+from .productivity import TOOLS, DEFAULT_PINNED
+from .notes import new_note, timestamp
+from .theme import THEMES, DEFAULT_THEME
 
 DEFAULTS = [
     ('GitHub','Development','Website','https://github.com/','GH'),
@@ -26,6 +29,20 @@ class Store:
             if any(not isinstance(s,dict) or not required.issubset(s) for s in loaded['shortcuts']):
                 raise ValueError('Invalid shortcut configuration.')
             self.data=loaded
+        # Additive migration: retain existing shortcuts, recents, OTJ presets and Sheet settings.
+        self.data.setdefault('theme', DEFAULT_THEME)
+        if not isinstance(self.data['theme'],str) or self.data['theme'] not in THEMES: self.data['theme']=DEFAULT_THEME
+        self.data.setdefault('pinned_tools', list(DEFAULT_PINNED))
+        pins=self.data['pinned_tools']
+        if not isinstance(pins,list) or any(not isinstance(t,str) for t in pins):
+            raise ValueError('Invalid pinned tools configuration. Original file unchanged.')
+        self.data['pinned_tools']=list(dict.fromkeys(t for t in pins if t in TOOLS))
+        self.data.setdefault('notes', [])
+        notes=self.data['notes']
+        if not isinstance(notes,list) or any(not isinstance(n,dict) or any(not isinstance(n.get(k),str) for k in ('id','title','body','created','updated')) or not isinstance(n.get('pinned'),bool) for n in notes):
+            raise ValueError('Invalid notes configuration. Original file unchanged.')
+        if len({n['id'] for n in notes})!=len(notes):
+            raise ValueError('Duplicate note IDs. Original file unchanged.')
     def save(self):
         self.path.parent.mkdir(parents=True,exist_ok=True)
         tmp=self.path.with_suffix('.tmp')
@@ -41,3 +58,33 @@ class Store:
     def record(self, ident):
         self.data['recent']=([ident]+[i for i in self.data['recent'] if i!=ident])[:10]
         self.save()
+
+    def _replace(self, key, value):
+        """Roll back in-memory changes if atomic persistence fails."""
+        old=self.data[key]
+        self.data[key]=value
+        try: self.save()
+        except Exception:
+            self.data[key]=old
+            raise
+    def set_theme(self, theme):
+        if theme not in THEMES: raise ValueError('Unknown theme')
+        self._replace('theme',theme)
+    def toggle_tool(self, ident):
+        if ident not in TOOLS: raise ValueError('Unknown tool')
+        pins=self.data['pinned_tools']
+        self._replace('pinned_tools',[p for p in pins if p!=ident] if ident in pins else [*pins,ident])
+    def create_note(self):
+        note=new_note()
+        self._replace('notes',[*self.data['notes'],note])
+        return note['id']
+    def update_note(self, ident, *, title, body, pinned):
+        for note in self.data['notes']:
+            if note['id']==ident:
+                if (title,body,pinned)==(note['title'],note['body'],note['pinned']): return
+                updated=dict(note,title=title,body=body,pinned=pinned,updated=timestamp())
+                self._replace('notes',[updated if n['id']==ident else n for n in self.data['notes']])
+                return
+        raise KeyError('Note not found')
+    def delete_note(self, ident):
+        self._replace('notes',[n for n in self.data['notes'] if n['id']!=ident])
