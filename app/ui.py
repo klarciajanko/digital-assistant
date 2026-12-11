@@ -4,6 +4,8 @@ from PySide6.QtWidgets import QStyle
 from PySide6.QtWidgets import (QMainWindow,QWidget,QFrame,QVBoxLayout,QHBoxLayout,QGridLayout,QLabel,QPushButton,QLineEdit,QComboBox,QCheckBox,QDialog,QFormLayout,QDialogButtonBox,QFileDialog,QMessageBox,QScrollArea,QButtonGroup)
 from .storage import new_shortcut
 from .tools_ui import ActivityDialog, CalculatorDialog
+from .otj_ui import OTJDialog
+from .karaoke import KaraokeDialog
 from PySide6.QtGui import QFont
 from .actions import ACTIONS, launch
 
@@ -80,7 +82,7 @@ class MainWindow(QMainWindow):
         side.addWidget(label('✦  Digital\n     Assistant','logo')); side.addSpacing(22); self.nav=QButtonGroup(self); self.nav.setExclusive(True)
         for name in ('Home','Shortcuts','Tools','Settings'):
             b=button(name,lambda checked=False,n=name:self.navigate(n),'nav'); b.setProperty('page',name); b.setIcon(standard_icon(b,{'Home':'SP_DirHomeIcon','Shortcuts':'SP_FileDialogListView','Settings':'SP_FileDialogDetailedView','Tools':'SP_FileDialogContentsView'}[name])); b.setCheckable(True); self.nav.addButton(b); side.addWidget(b); b.setChecked(name=='Home')
-        side.addStretch(); side.addWidget(label('LOCAL  •  V0.2.2','muted')); outer.addWidget(sidebar)
+        side.addStretch(); side.addWidget(label('LOCAL  •  V0.3.3','muted')); outer.addWidget(sidebar)
         main=QWidget(); mainlayout=QVBoxLayout(main); mainlayout.setContentsMargins(26,24,26,16); mainlayout.setSpacing(14); outer.addWidget(main,1)
         header=QHBoxLayout(); self.heading=label('Good evening!','hero'); header.addWidget(self.heading,1); header.addWidget(button('+ New shortcut',self.add,'primary')); mainlayout.addLayout(header)
         self.subtitle=label('Your personal shortcuts, all in one place.','muted'); mainlayout.addWidget(self.subtitle)
@@ -100,11 +102,13 @@ class MainWindow(QMainWindow):
         self.search.setVisible(self.page in ('Home','Shortcuts')); self.subtitle.setText('Your personal shortcuts, all in one place.' if self.page=='Home' else 'Manage your personal workspace.')
         if self.page=='Tools':
             self.body.addWidget(label('Quick tools','section'))
+            self.body.addWidget(button('🎓  OneAdvanced OTJ Assistant',lambda:OTJDialog(self,self.store).exec(),'primary'))
+            self.body.addWidget(button('🎤  Karaoke',lambda:KaraokeDialog(self).exec()))
             self.body.addWidget(button('🧮  Calculator',lambda:CalculatorDialog(self).exec(),'primary'))
             self.body.addWidget(button('📝  Log activity to spreadsheet',lambda:ActivityDialog(self,self.store).exec()))
             self.body.addWidget(label('Activities are saved directly to your selected Google Sheet.','muted'))
         elif self.page=='Settings':
-            self.body.addWidget(label('Local configuration','section')); path=label(str(self.store.path),'muted'); path.setWordWrap(True); path.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse); self.body.addWidget(path); self.body.addWidget(label('Version 0.2.2 • Dark theme • No account required','muted'))
+            self.body.addWidget(label('Local configuration','section')); path=label(str(self.store.path),'muted'); path.setWordWrap(True); path.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse); self.body.addWidget(path); self.body.addWidget(label('Version 0.3.3 • Dark theme • No account required','muted'))
         elif self.page=='Home' and not q and not self.category:
             self.section('Favourites',[s for s in items if s['favourite']]); self.body.addWidget(label('Browse categories','section')); cats=QGridLayout()
             for i,c in enumerate(sorted({s['category'] for s in all_items})):
