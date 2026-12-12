@@ -1,5 +1,6 @@
 """Built-in tools and Google Workspace destinations; no credentials required."""
 TOOLS = {
+    'event': ('New event', 'Create a Google Calendar event', '📅'),
     'notes': ('Quick notes', 'Capture and find ideas', '📝'),
     'workspace': ('Google Workspace', 'Open or create documents', '📄'),
     'calculator': ('Calculator', 'Evaluate an expression', '🧮'),

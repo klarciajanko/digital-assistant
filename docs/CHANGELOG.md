@@ -1,6 +1,63 @@
 # Changelog
 
+## V0.7.1 — Git dashboard
+
+Developer scans a chosen local projects folder on a worker thread. Select a repository to see its branch, changed-file count, latest commit and locally recorded upstream comparison. Launch actions reuse the existing VS Code and browser helpers. Repository tests use temporary working trees.
+
+- Repository details and launch buttons follow the highlighted row. Both launch buttons fit side by side at minimum window width.
+- Scans flag damaged Git folders instead of showing the enclosing repository’s status. Commit subjects display in UTF-8 regardless of Git’s log encoding preference.
+- The Windows suite passed 203 tests with no skips. All four Git dashboard tests also passed with native Windows Qt. The app was visually checked with temporary repositories in Sage at minimum width and Midnight Blue at default width. Live launch and owner acceptance remain pending.
+
+## V0.6.5 follow-up — multiple desktop reminder times
+
+Timed events can trigger an alert at each selected lead time, including the start. Existing installations keep their saved timing and recent reminder history.
+
+## V0.6.5 — Desktop reminders and agenda refresh
+
+- Owner accepted the revised V0.6.4 layout. Added optional Windows reminders with configurable timing, private titles by default, a test button and duplicate suppression across restarts. No new dependencies or Google permissions.
+- Visible agenda panels refresh stale data. Enabled reminders also refresh today across pages. Offline or stale data pauses scheduling. Closing the app stops checks.
+- Windows suite passed 197 tests with no skips. Ten reminder GUI tests also passed on native Windows. Sage settings inspected at minimum width. Notification delivery and Google responses were simulated. Live banner and scheduling checks remain pending.
+
+## V0.6.4 visual follow-up
+
+- Grouped each event title and time, added date badges and dividers, and reclaimed empty space on Your day. Calendar and New event now share a themed Monday-first month picker.
+- Windows suite passed 168 tests without skips. All 18 agenda and event GUI checks also passed on native Windows. Sage previews used temporary sample events. Owner review pending.
+
+## V0.6.4 documentation refresh
+
+- Reorganised the [README](../README.md) around the six pages and seven tools. Added a short overview for friends. Updated Calendar setup, feature status, architecture and handover notes. No application behaviour changed.
+
+## V0.6.4 — Calendar and optional Home agenda
+
+- Klara accepted the staged event popup. Added a primary Calendar page, date picker, event links, selected-date creation and a compact Your day widget. The Home widget is off by default.
+- Added an in-memory agenda with a five-minute freshness window and last-known display after refresh failure. The first settings save backs up the pre-agenda file beside settings.json.
+- 164 Windows tests passed without skips, including 20 new agenda checks. Six agenda GUI cases also passed on native Windows with synthetic data. Sage layouts inspected at 760×500 and 1120×720. No live Google data accessed.
+
+## V0.6.3 follow-up — staged event entry
+
+- Klara confirmed live creation with the original form. New event now separates preset and name, timing with optional details, and review. Back preserves the draft. Settings keeps the existing preset editor.
+- 144 Windows tests passed with no skips. Seven event GUI tests also passed on native Windows. Inspected the Sage flow with sample data. No live writes during this follow-up.
+
+## V0.6.3 — 12 Dec 2026 — quick events
+
+- Added New event under Tools, nine editable presets, explicit review and save, and separate opt-in event permission. Preserved existing pins. Half-day defaults are 09:00–13:00 and 13:00–17:00.
+- Added tzdata for UK time validation, inclusive all-day dates, Google reminders and recurring events. Stable IDs support checking uncertain saves without automatic resubmission.
+- Windows suite passed 143 tests with no skips. Six event GUI cases also passed on native Windows. Live write consent and creation remain unverified.
+
+## V0.6.2 — 12 Dec 2026 — Calendar read access
+
+- Klara confirmed live sign-in and successful Check access after restarting the app. Live token renewal after expiry and local disconnect remain unverified.
+
+- Added optional Settings controls for desktop OAuth, read-only primary calendar checks, on-demand renewal and local disconnect. Windows DPAPI protects saved tokens. No settings migration.
+- Declared Google auth, OAuth and requests dependencies already installed in the Windows environment. Added ignore rules for local credential files.
+- Windows venv suite passed 122 tests without skips, including dummy DPAPI storage and mocked OAuth, API and GUI checks. No live Google account used.
+
 History reconstructed from archived release file listings, latest source, README, conversation and retrieved early project context. Older version labels are known; exact historical commit hashes/dates are unavailable. Where only archive contents are evidence, describe the changes conservatively. No claim that every early patch was independently retested in this handover.
+
+## V0.6.1 follow-up — 12 Dec 2026 — launcher spacing
+
+- Centred titles across the available tile width and reserved two lines above pin and edit controls. Longer labels can grow. Normal Home keeps a content-based title height.
+- Windows venv baseline 108 passed, updated suite 112 passed with no skips. Four theme cases also passed with native Windows Qt at 125% scale using temporary settings. Sage preview inspected. Owner review pending.
 
 ## V0.6.1 — 12 Dec 2026 — visual foundation
 

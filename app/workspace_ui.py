@@ -6,8 +6,8 @@ from .actions import WebsiteAction
 
 class WorkspaceDialog(QDialog):
     def __init__(self,parent=None):
-        super().__init__(parent); self.setWindowTitle('Google Workspace'); self.resize(510,420)
-        layout=QVBoxLayout(self); layout.setContentsMargins(18,18,18,18); layout.setSpacing(12)
+        super().__init__(parent); self.setWindowTitle('Google Workspace'); self.resize(460,390)
+        layout=QVBoxLayout(self); layout.setContentsMargins(18,18,18,18); layout.setSpacing(9)
         heading=QLabel('Google Workspace'); heading.setObjectName('hero'); layout.addWidget(heading)
         intro=QLabel('Open your existing files or create a new one in your default browser. Google uses your browser’s signed-in account.'); intro.setWordWrap(True); intro.setObjectName('muted'); layout.addWidget(intro)
         for name,home,new in WORKSPACE:

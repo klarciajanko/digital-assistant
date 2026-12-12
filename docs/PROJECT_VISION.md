@@ -1,6 +1,6 @@
 # Project vision
 
-**Owner:** Klara. **Platform:** personal Windows desktop/laptop. **Current checkpoint:** V0.6.1 (12 December 2026). **Product direction:** a personal productivity command centre, developer centre and Windows control centre, accessible as an application launcher. This is a local-first Python desktop app, not an employer product or a generic AI chatbot.
+**Owner:** Klara. **Platform:** personal Windows desktop/laptop. **Current checkpoint:** V0.6.5 (12 December 2026). [Current features](../README.md) · **Long-term direction:** a personal productivity command centre, developer centre and Windows control centre, accessible as an application launcher. This is a local-first Python desktop app, not an employer product or a generic AI chatbot.
 
 ## Why it exists
 

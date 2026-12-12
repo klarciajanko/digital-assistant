@@ -1,23 +1,23 @@
 # Digital Assistant — instructions for coding agents
 
-These are persistent repository instructions for Codex and other coding agents. Owner: Klara. Baseline documented 12 December 2026, V0.6.1. Read this file and `docs/HANDOVER.md` before making changes. Consult the other docs for the relevant feature. The checked-out source and the owner's newest instructions override historical descriptions; do not silently treat roadmap ideas as implemented features.
+These are persistent repository instructions for Codex and other coding agents. Owner: Klara. Working-tree baseline documented 12 December 2026, V0.7.1 (interrupted, verification pending). Read this file; consult `docs/HANDOVER.md` when resuming unfinished work or establishing an unfamiliar baseline. Consult only relevant documentation sections. The checked-out source and the owner's newest instructions override historical descriptions; do not silently treat roadmap ideas as implemented features.
 
 ## Mission and collaboration
 
 - Build a genuinely useful personal Windows assistant, not a generic catalogue of utilities. Optimise for frequent real use, minimal friction, a clean launcher, reliable automation and learnable software architecture. See `docs/PROJECT_VISION.md` and `docs/REQUIREMENTS.md`.
-- Klara is learning software engineering and wants to understand the project, even though AI is expected to write roughly 90% of the code. Explain why a change is needed, what files/classes are involved, how data flows and how to test it. Avoid unexplained jargon; define prerequisites when relevant. Do not turn every small change into a lecture.
+- Klara is learning software engineering and wants to understand the project, even though AI is expected to write roughly 90% of the code. For substantive changes, explain why a change is needed, what files/classes are involved, how data flows and how to test it. Avoid unexplained jargon; define prerequisites when relevant. Do not turn every small change into a lecture.
 - Use practical, direct UK English. Give exact PowerShell commands, paths and expected outputs when user action is required; explain unfamiliar commands briefly. Prefer small, sequential setup steps for OAuth/API configuration, with clear checkpoints and actionable errors. Never assume an API key or account connection exists. Do not ask the owner to paste a credential into chat or commit it.
 - The owner likes backend logic, Windows automation, APIs, OOP and architecture; dislikes tedious front-end work and no-code approaches. Take ownership of UI implementation while offering concrete designs for meaningful choices. Avoid repeated questionnaires when requirements already exist. Ask a focused question only for consequential unresolved choices, or state a safe reversible assumption.
 - Develop in the existing Windows repo (known local path `C:\Personal-projects\digital-assistant`). Personal laptop only; no access to or automation of the work laptop. No workplace systems/records except the user's explicitly authorised personal apprenticeship portal workflow.
 
 ## Working method
 
-1. Inspect `git status`, latest commit, README, current code and tests. Preserve local changes; do not overwrite them or blindly regenerate the app. Establish the actual baseline rather than assuming every past patch is installed.
-2. Read the target milestone in `docs/ROADMAP.md`, feature requirements, design rules and known issues. Make a short implementation plan. Keep one coherent checkpoint per change; V0.6.2 is authentication, not the entire Calendar feature set.
+1. Inspect `git status` before edits and use task-specific searches of source, tests, README and commit history as needed. Preserve local changes; do not overwrite them or blindly regenerate the app. Establish the actual baseline rather than assuming every past patch is installed.
+2. For milestone work read the target checkpoint in `docs/ROADMAP.md`; consult relevant requirements, design rules and known issues only. Make a short implementation plan. Keep one coherent checkpoint per change; V0.6.2 is authentication, not the entire Calendar feature set.
 3. Keep changes narrowly scoped. Reuse Qt widgets, pure model functions, storage APIs, theme tokens and launch abstractions. Avoid adding dependencies without a clear need, documenting installation and impact. Do not introduce a web frontend or rewrite the application without approval.
 4. Preserve existing settings and user data with additive, validated migrations. Use temporary directories and synthetic fixtures for tests. Back up local settings before schema upgrades; never reset pins, notes, semester presets, shortcuts, workspaces or themes just to simplify implementation.
-5. Run relevant tests, then the full suite (`.\.venv\Scripts\python.exe -m pytest -q`). Launch (`.\.venv\Scripts\python.exe main.py`) and check actual layout on Windows when possible. GUI tests should process Qt events before checking visibility; don't weaken assertions to make failures disappear. Offscreen tests are not visual QA.
-6. Report changed files, design decisions, test counts, failures/skips, unverified behaviours, and exact manual steps. Never report a mocked launch, mock Chromium form or unexecuted GUI test as live verification. Check the owner is satisfied before calling a checkpoint accepted.
+5. Run targeted tests for routine changes; for substantial changes, shared infrastructure changes and release checkpoints also run the full suite (`.\.venv\Scripts\python.exe -m pytest -q`). Launch (`.\.venv\Scripts\python.exe main.py`) and check actual layout on Windows when possible. GUI tests should process Qt events before checking visibility; don't weaken assertions to make failures disappear. Offscreen tests are not visual QA.
+6. Report changed files, material design decisions, test counts, failures/skips, unverified behaviours, and necessary manual steps concisely. Never report a mocked launch, mock Chromium form or unexecuted GUI test as live verification. Check the owner is satisfied before calling a checkpoint accepted.
 7. Update documentation and changelog for substantive changes. Keep roadmap status labels honest. Ask before committing/pushing, irreversible operations, spending money, changing external account settings, or accessing live personal data unless explicitly authorised. Never force-push, reset, delete unrelated files, or expose secrets.
 
 ## Non-negotiable safety / regression constraints
@@ -31,7 +31,7 @@ These are persistent repository instructions for Codex and other coding agents. 
 
 ## UI standards
 
-Read `docs/DESIGN_GUIDELINES.md`. Approved direction: colourful rounded app icons on theme-aware, mostly flat surfaces; launcher + modular dashboard, not a wall of identical bordered cards. Use strong hierarchy, selective information, usable typography, small popups for quick tasks and full pages/larger views for complex ones. Maintain all four themes, keyboard navigation, accessible names, text labels, and narrow laptop layouts. In Manage mode ensure icon, wrapped label and pin/edit controls never overlap (current issue). Avoid another wholesale redesign unless requested.
+For UI changes consult relevant sections of `docs/DESIGN_GUIDELINES.md`. Approved direction: colourful rounded app icons on theme-aware, mostly flat surfaces; launcher + modular dashboard, not a wall of identical bordered cards. Use strong hierarchy, selective information, usable typography, small popups for quick tasks and full pages/larger views for complex ones. Maintain all four themes, keyboard navigation, accessible names, text labels, and narrow laptop layouts. In Manage mode ensure icon, wrapped label and pin/edit controls never overlap (current issue). Avoid another wholesale redesign unless requested.
 
 ## Documentation index
 
@@ -44,3 +44,12 @@ Read `docs/DESIGN_GUIDELINES.md`. Approved direction: colourful rounded app icon
 - [Changelog](docs/CHANGELOG.md) — source/release evidence, test history.
 - [Known issues](docs/KNOWN_ISSUES.md) — unresolved issues and limits.
 - [Handover](docs/HANDOVER.md) — where to start, verification and next checkpoint.
+
+- [Feature backlog](docs/FEATURE_BACKLOG.md) — postponed, rejected and unapproved ideas; not implementation authority.
+
+## Resource efficiency and roadmap authority
+
+- Work on one requested checkpoint at a time. Use targeted searches and file ranges; avoid repeated reads, broad scans, verbose logs, parallel agents for simple tasks and unrelated refactoring.
+- Start new threads for unrelated milestones; persist material decisions and progress in the appropriate document without duplicating it.
+- ROADMAP.md records the latest owner-approved scope and supersedes older planning statements in other docs, but does not override existing functional or safety requirements. Backlog entries require fresh approval. Approval is not evidence of implementation.
+- Token risk is qualitative, not a quota guarantee. Split high-risk checkpoints into independently testable stages; stop at the requested boundary. Never sacrifice security, correctness or necessary testing to save tokens.

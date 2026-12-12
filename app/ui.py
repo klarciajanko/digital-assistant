@@ -3,6 +3,11 @@ from PySide6.QtCore import Qt,QSize
 from PySide6.QtWidgets import QStyle
 from PySide6.QtWidgets import (QMainWindow,QWidget,QFrame,QVBoxLayout,QHBoxLayout,QGridLayout,QLabel,QPushButton,QLineEdit,QComboBox,QCheckBox,QDialog,QFormLayout,QDialogButtonBox,QFileDialog,QMessageBox,QScrollArea,QButtonGroup,QApplication)
 from .storage import new_shortcut
+from .calendar_ui import CalendarController, CalendarPanel
+from .agenda_ui import Agenda, AgendaPanel
+from .developer_ui import GitDashboard, DeveloperPanel
+from .reminder_ui import DesktopReminders, ReminderPanel
+from .event_ui import EventDialog
 from .tools_ui import ActivityDialog, CalculatorDialog
 from .otj_ui import OTJDialog
 from .karaoke import KaraokeDialog
@@ -10,12 +15,13 @@ from .actions import ACTIONS, launch
 from .theme import THEMES, apply_theme
 from .productivity import TOOLS
 from .notes import find_notes, display_title
-from .notes_ui import NotesDialog
+from .notes_ui import NotesDialog, QuickNoteDialog
 from .workspace_ui import WorkspaceDialog
 from .group_ui import GroupDialog,LaunchDialog
-from .icons import icon as themed_icon,pixmap as themed_pixmap
+from .icons import icon as themed_icon,pixmap as themed_pixmap,app_pixmap
+from .dashboard import HOME_SECTIONS, launcher_columns, shortcut_colour
 
-TOOL_CATEGORIES={"Personal":("notes","workspace","calculator","karaoke"),"Development":("activity","otj"),"System":()}
+TOOL_CATEGORIES={"Personal":("event","notes","workspace","calculator","karaoke"),"Development":("activity","otj"),"System":()}
 
 CATEGORIES = ['Development', 'Entertainment', 'Everyday', 'Finance', 'Health', 'Household', 'Shopping', 'System', 'Transport', 'Travel', 'University', 'Other']
 
@@ -84,21 +90,31 @@ class ShortcutDialog(QDialog):
 class MainWindow(QMainWindow):
     def __init__(self,store):
         super().__init__(); self.store=store; self.page='Home'; self.category=None; self.managing=False
+        self.calendar = CalendarController(store.path.parent / 'credentials', self)
+        self.agenda = Agenda(self.calendar)
+        self.git_dashboard = GitDashboard(self)
+        self.reminders = DesktopReminders(self)
         self.setWindowTitle('Digital Assistant'); self.resize(1120,720); self.setMinimumSize(760,500)
         root=QWidget(); self.setCentralWidget(root); outer=QHBoxLayout(root); outer.setContentsMargins(0,0,0,0); outer.setSpacing(0)
-        self.sidebar=QFrame(); self.sidebar.setObjectName('sidebar'); side=QVBoxLayout(self.sidebar); side.setContentsMargins(9,18,9,14); side.setSpacing(6)
+        self.sidebar=QFrame(); self.sidebar.setObjectName('sidebar'); side=QVBoxLayout(self.sidebar); side.setContentsMargins(9,18,9,14); side.setSpacing(7)
         self.logo=label('Digital Assistant','logo'); side.addWidget(self.logo)
         self.collapse=button('',self.toggle_sidebar,'nav'); self.collapse.setAccessibleName('Toggle sidebar'); self.collapse.setToolTip('Collapse or expand sidebar'); side.addWidget(self.collapse); side.addSpacing(12)
         self.nav=QButtonGroup(self); self.nav.setExclusive(True)
-        for name in ('Home','Workspaces','Shortcuts','Tools','Settings'):
+        for name in ('Home','Calendar','Workspaces','Shortcuts','Tools','Developer','Settings'):
             b=button(name,lambda checked=False,n=name:self.navigate(n),'nav'); b.setProperty('page',name); b.setAccessibleName(name); b.setToolTip(name); b.setIconSize(QSize(21,21)); b.setCheckable(True); self.nav.addButton(b); side.addWidget(b); b.setChecked(name=='Home')
-        side.addStretch(); self.version=label('LOCAL · V0.5','muted'); side.addWidget(self.version); outer.addWidget(self.sidebar)
-        main=QWidget(); mainlayout=QVBoxLayout(main); mainlayout.setContentsMargins(22,18,22,12); mainlayout.setSpacing(9); outer.addWidget(main,1)
-        header=QHBoxLayout(); self.heading=label('Good evening!','hero'); header.addWidget(self.heading,1); self.manage_button=button('Manage',self.toggle_manage); self.manage_button.setCheckable(True); header.addWidget(self.manage_button); self.new_button=button('+ New shortcut',self.add_current,'primary'); header.addWidget(self.new_button); mainlayout.addLayout(header)
+        side.addStretch(); self.version=label('LOCAL · V0.7.1','muted'); side.addWidget(self.version); outer.addWidget(self.sidebar)
+        main=QWidget(); mainlayout=QVBoxLayout(main); mainlayout.setContentsMargins(28,22,28,12); mainlayout.setSpacing(10); outer.addWidget(main,1)
+        self.date_line=label('','dateLine'); mainlayout.addWidget(self.date_line)
+        header=QHBoxLayout(); self.heading=label('Good evening!','hero'); header.addWidget(self.heading,1); self.manage_button=button('Manage',self.toggle_manage,'link'); self.manage_button.setCheckable(True); header.addWidget(self.manage_button); self.new_button=button('+ New shortcut',self.add_current,'primary'); header.addWidget(self.new_button); mainlayout.addLayout(header)
         self.subtitle=label('Your personal shortcuts, all in one place.','muted'); mainlayout.addWidget(self.subtitle)
-        self.search=QLineEdit(); self.search.setPlaceholderText('Search shortcuts by name, category or type…'); self.search.textChanged.connect(self.render); mainlayout.addWidget(self.search)
-        scroll=QScrollArea(); scroll.setWidgetResizable(True); self.content=QWidget(); self.body=QVBoxLayout(self.content); self.body.setContentsMargins(0,6,8,8); self.body.setSpacing(10); scroll.setWidget(self.content); mainlayout.addWidget(scroll,1)
+        self.search=QLineEdit(); self.search.setObjectName('globalSearch'); self.search.setPlaceholderText('Search shortcuts by name, category or type…'); self.search.textChanged.connect(self.render); mainlayout.addWidget(self.search)
+        scroll=QScrollArea(); scroll.setWidgetResizable(True); self.content=QWidget(); self.body=QVBoxLayout(self.content); self.body.setContentsMargins(0,10,8,12); self.body.setSpacing(16); scroll.setWidget(self.content); mainlayout.addWidget(scroll,1)
         self.status=label('Ready','muted'); mainlayout.addWidget(self.status); self.update_sidebar(); self.render()
+    def closeEvent(self, event):
+        super().closeEvent(event)
+        if event.isAccepted():
+            self.reminders.stop()
+
     def navigate(self,page):
         self.page=page; self.category=None; self.managing=False; self.manage_button.setChecked(False)
         for b in self.nav.buttons(): b.setChecked(b.property('page')==page)
@@ -115,7 +131,8 @@ class MainWindow(QMainWindow):
     def toggle_manage(self,checked):
         self.managing=checked; self.render()
     def add_current(self):
-        if self.page=='Workspaces': self.edit_workspace()
+        if self.page=='Calendar': self.open_tool('event')
+        elif self.page=='Workspaces': self.edit_workspace()
         else: self.add()
     def clear(self,layout):
         while layout.count():
@@ -126,14 +143,20 @@ class MainWindow(QMainWindow):
     def render(self,*_):
         self.clear(self.body); q=self.search.text().strip().lower(); all_items=self.store.data['shortcuts']; items=[s for s in all_items if q in ' '.join(str(s[k]) for k in ('name','category','kind')).lower() and (not self.category or s['category']==self.category)]
         hour=datetime.now().hour; self.heading.setText(('Good morning!' if hour<12 else 'Good afternoon!' if hour<18 else 'Good evening!') if self.page=='Home' else self.page)
+        self.date_line.setText(datetime.now().strftime('%A, %d %B').replace(', 0',', ')); self.date_line.setVisible(self.page=='Home')
         self.search.setVisible(self.page in ('Home','Shortcuts','Workspaces')); self.new_button.setVisible(self.page in ('Home','Shortcuts','Workspaces')); self.new_button.setText('+ New workspace' if self.page=='Workspaces' else '+ New shortcut'); self.manage_button.setVisible(self.page in ('Home','Shortcuts','Workspaces')); self.manage_button.setText('Done' if self.managing else 'Manage'); self.manage_button.setToolTip('Show or hide pin and edit controls')
         self.search.setPlaceholderText({'Home':'Search shortcuts, tools, notes and workspaces…','Workspaces':'Search workspaces…'}.get(self.page,'Search shortcuts by name, category or type…'))
-        self.subtitle.setText({'Home':'Your everyday tools and favourite shortcuts.','Shortcuts':'Open and organise your saved shortcuts.','Tools':'Launch a tool or pin it to your homepage.','Settings':'Personalise your assistant.','Workspaces':'Open a collection of resources together.'}[self.page])
-        if self.page=='Tools':
+        self.subtitle.setText({'Home':'Your personal launchpad.','Developer':'Git status across your local projects.','Calendar':'Primary Google Calendar · UK time','Shortcuts':'Open and organise your saved shortcuts.','Tools':'Launch a tool or pin it to your homepage.','Settings':'Personalise your assistant.','Workspaces':'Open a collection of resources together.'}[self.page])
+        self.subtitle.setVisible(self.page!='Home')
+        if self.page=='Developer':
+            self.body.addWidget(DeveloperPanel(self))
+        elif self.page=='Calendar':
+            self.new_button.setText('+ New event')
+            self.new_button.show()
+            self.body.addWidget(AgendaPanel(self))
+        elif self.page=='Tools':
             for category,idents in TOOL_CATEGORIES.items():
                 if idents: self.tool_section(category,idents)
-                else:
-                    self.body.addWidget(label(category,'section')); self.body.addWidget(label('System monitoring and diagnostics are planned for a future release.','muted'))
         elif self.page=='Workspaces':
             self.workspace_section('Your workspaces',[w for w in self.store.data['workspaces'] if q in (w['name']+' '+' '.join(r['name'] for r in w['resources'])).lower()],show_empty=True)
         elif self.page=='Settings':
@@ -141,14 +164,20 @@ class MainWindow(QMainWindow):
             panel=QFrame(); panel.setObjectName('panel'); f=QFormLayout(panel); f.setContentsMargins(16,14,16,14)
             theme=QComboBox(); theme.setAccessibleName('Theme'); theme.addItems(list(THEMES)); theme.setCurrentText(self.store.data['theme']); theme.currentTextChanged.connect(self.change_theme); f.addRow('Theme',theme)
             hint=label('Changes take effect immediately and are saved for next time.','muted'); hint.setWordWrap(True); f.addRow(hint); self.body.addWidget(panel)
-            self.body.addWidget(label('Local configuration','section')); path=label(str(self.store.path),'muted'); path.setWordWrap(True); path.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse); self.body.addWidget(path); self.body.addWidget(label('Version 0.5 • Notes and preferences are saved locally','muted'))
+            self.body.addWidget(label('Homepage','section'))
+            prefs=QFrame(); prefs.setObjectName('panel'); layout=QVBoxLayout(prefs); layout.setContentsMargins(16,14,16,14)
+            layout.addWidget(label('Choose which sections appear on Home. Search still finds hidden items.','muted'))
+            for key,name in HOME_SECTIONS.items():
+                check=QCheckBox(name); check.setAccessibleName('Show '+name); check.setChecked(self.store.data['home_sections'][key]); check.toggled.connect(lambda checked,key=key:self.set_home_section(key,checked)); layout.addWidget(check)
+            self.body.addWidget(prefs)
+            self.body.addWidget(label('Google Calendar','section'))
+            self.body.addWidget(CalendarPanel(self.calendar))
+            self.body.addWidget(button('Edit event presets',lambda:EventDialog(self,editing=True).exec(),'link'))
+            self.body.addWidget(label('Desktop reminders','section'))
+            self.body.addWidget(ReminderPanel(self.reminders))
+            self.body.addWidget(label('Local configuration','section')); path=label(str(self.store.path),'muted'); path.setWordWrap(True); path.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse); self.body.addWidget(path); self.body.addWidget(label('Version 0.7.1 • Notes and preferences are saved locally','muted'))
         elif self.page=='Home' and not q and not self.category:
-            self.tool_section('Quick actions',self.store.data['pinned_tools'])
-            self.note_section('Pinned notes',[n for n in find_notes(self.store.data['notes']) if n['pinned']],show_empty=False)
-            self.workspace_section('Workspaces',[w for w in self.store.data['workspaces'] if w['pinned']])
-            self.section('Favourites',[s for s in items if s['favourite']]); self.body.addWidget(button('Browse all shortcuts',lambda:self.navigate('Shortcuts'),'recent'))
-            lookup={s['id']:s for s in all_items}; recent=[lookup[i] for i in self.store.data['recent'] if i in lookup][:4]
-            if recent: self.recent_section(recent)
+            self.render_home(items,all_items)
         else:
             if self.page=='Home' and q:
                 matches=[ident for ident,(name,description,_) in TOOLS.items() if q in (name+' '+description).lower()]
@@ -163,6 +192,10 @@ class MainWindow(QMainWindow):
             if self.category: self.body.addWidget(button('Show all shortcuts',lambda:self.navigate('Shortcuts')))
         if self.page=='Shortcuts': self.subtitle.setText(f'{len(all_items)} shortcuts · {sum(bool(s["favourite"]) for s in all_items)} favourites')
         self.body.addStretch()
+    def set_home_section(self,key,visible):
+        try: self.store.set_home_section(key,visible)
+        except Exception as exc:
+            QMessageBox.warning(self,'Cannot save homepage preferences',str(exc)); self.render()
     def change_theme(self,name):
         try: self.store.set_theme(name)
         except Exception as exc:
@@ -170,11 +203,25 @@ class MainWindow(QMainWindow):
         apply_theme(QApplication.instance(),name,self); self.update_sidebar(); self.status.setText('Theme: '+name)
 
     def open_tool(self,ident):
+        if ident == 'event':
+            dialog = EventDialog(self)
+            if self.page == 'Calendar' and self.agenda.selected:
+                dialog.first.setDate(self.agenda.selected)
+            if dialog.exec():
+                self.agenda.clear()
+            return
         factories={'notes':lambda:NotesDialog(self,self.store), 'workspace':lambda:WorkspaceDialog(self),
                    'calculator':lambda:CalculatorDialog(self), 'activity':lambda:ActivityDialog(self,self.store),
                    'karaoke':lambda:KaraokeDialog(self), 'otj':lambda:OTJDialog(self,self.store)}
+        if ident=='notes' and self.page=='Home' and not self.search.text().strip():
+            self.quick_note(); return
         factories[ident]().exec()
         if ident=='notes': self.render()
+
+    def quick_note(self):
+        d=QuickNoteDialog(self,self.store); d.exec()
+        if d.manage_requested: NotesDialog(self,self.store).exec()
+        self.render()
 
     def toggle_tool(self,ident):
         try: self.store.toggle_tool(ident); self.render()
@@ -182,31 +229,105 @@ class MainWindow(QMainWindow):
 
     def icon_label(self,name):
         w=label(''); w.setPixmap(themed_pixmap(name,self.store.data['theme'])); w.setFixedSize(25,25); return w
-    def tool_section(self,title,idents):
-        self.body.addWidget(label(title,'section'))
-        if not idents:
-            self.body.addWidget(button('Pin tools from the Tools page',lambda:self.navigate('Tools'))); return
-        grid=QGridLayout(); grid.setSpacing(7); columns=3 if self.width()>=1000 or self.store.data['sidebar_collapsed'] else 2
-        for i,ident in enumerate(idents):
-            name,description,_=TOOLS[ident]; pinned=ident in self.store.data['pinned_tools']
-            tile=ShortcutTile(lambda ident=ident:self.open_tool(ident)); tile.setAccessibleName('Open '+name); tile.setToolTip(description)
-            layout=QHBoxLayout(tile); layout.setContentsMargins(10,8,10,8); layout.setSpacing(9); layout.addWidget(self.icon_label(ident))
-            heading=label(name,'tiletitle'); heading.setWordWrap(True); layout.addWidget(heading,1)
-            if self.managing or self.page=='Tools':
-                pin=button('★' if pinned else '☆',lambda checked=False,ident=ident:self.toggle_tool(ident),'mini'); pin.setToolTip(('Unpin ' if pinned else 'Pin ')+name); pin.setAccessibleName(('Unpin ' if pinned else 'Pin ')+name); layout.addWidget(pin)
-            grid.addWidget(tile,i//columns,i%columns)
+    def available_width(self, width=None):
+        return (self.width() if width is None else width)-(58 if self.store.data['sidebar_collapsed'] else 166)-72
+
+    def section_heading(self,title,layout,action=None):
+        row=QHBoxLayout(); row.addWidget(label(title,'section'),1)
+        if action: row.addWidget(button(action[0],action[1],'link'))
+        layout.addLayout(row)
+
+    def launcher_tile(self,name,callback,icon_name,colour=None,emoji=None,description='',accessible=None):
+        tile=ShortcutTile(callback); tile.setObjectName('launcherTile'); tile.setAccessibleName(accessible or 'Open '+name); tile.setToolTip(description or name)
+        layout=QVBoxLayout(tile); layout.setContentsMargins(5,7,5,7); layout.setSpacing(6); layout.setAlignment(Qt.AlignmentFlag.AlignTop)
+        ico=label(emoji or '')
+        if emoji:
+            ico.setStyleSheet(f'background: {colour}; border-radius: 13px; font-family: "Segoe UI Emoji"; font-size: 23px;')
+        else: ico.setPixmap(app_pixmap(icon_name,46,colour))
+        ico.setFixedSize(46,46); ico.setAlignment(Qt.AlignmentFlag.AlignCenter); ico.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        layout.addWidget(ico,0,Qt.AlignmentFlag.AlignHCenter)
+        short=name if len(name)<=34 else name[:31]+'…'
+        heading=label(short,'launcherTitle')
+        heading.setWordWrap(True)
+        heading.setAlignment(Qt.AlignmentFlag.AlignHCenter|Qt.AlignmentFlag.AlignTop)
+        heading.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        layout.addWidget(heading)
+        heading.ensurePolished()
+        title_height=heading.heightForWidth(108)
+        if self.managing or self.page=='Tools':
+            # Align the controls below two lines, allowing longer titles to grow.
+            metrics=heading.fontMetrics()
+            # Qt rounds fractional font heights up when wrapping at scaled DPI.
+            title_height=max(title_height,2*(metrics.height()+1))
+        heading.setMinimumHeight(title_height)
+        tile.setMinimumHeight(96); tile.setMaximumWidth(128)
+        return tile,layout
+
+    def launcher_grid(self,tiles,layout):
+        grid=QGridLayout(); grid.setHorizontalSpacing(8); grid.setVerticalSpacing(5)
+        columns=launcher_columns(self.available_width())
+        for i,tile in enumerate(tiles): grid.addWidget(tile,i//columns,i%columns)
         for c in range(columns): grid.setColumnStretch(c,1)
-        self.body.addLayout(grid)
-    def workspace_section(self,title,items,show_empty=False):
+        layout.addLayout(grid)
+
+    def tool_section(self,title,idents):
+        self.section_heading(title,self.body,('All tools',lambda:self.navigate('Tools')) if self.page=='Home' and title=='Quick actions' else None)
+        if not idents:
+            self.body.addWidget(label('Pin your favourite tools from the Tools page.','muted')); return
+        tiles=[]
+        for ident in idents:
+            name,description,_=TOOLS[ident]; pinned=ident in self.store.data['pinned_tools']
+            tile,layout=self.launcher_tile(name,lambda ident=ident:self.open_tool(ident),ident,description=description)
+            if self.managing or self.page=='Tools':
+                pin=button('★' if pinned else '☆',lambda checked=False,ident=ident:self.toggle_tool(ident),'mini'); pin.setToolTip(('Unpin ' if pinned else 'Pin ')+name); pin.setAccessibleName(('Unpin ' if pinned else 'Pin ')+name); layout.addWidget(pin,0,Qt.AlignmentFlag.AlignHCenter)
+            tiles.append(tile)
+        self.launcher_grid(tiles,self.body)
+
+    def widget_panel(self):
+        frame=QFrame(); frame.setObjectName('widgetPanel'); layout=QVBoxLayout(frame); layout.setContentsMargins(12,10,12,10); layout.setSpacing(4); return frame,layout
+
+    def render_home(self,items,all_items):
+        prefs=self.store.data['home_sections']
+        if self.managing:
+            row=QHBoxLayout(); row.addWidget(label('Manage pins and shortcuts.','muted'),1); row.addWidget(button('Homepage settings',lambda:self.navigate('Settings'),'link')); self.body.addLayout(row)
+        if prefs['actions']: self.tool_section('Quick actions',self.store.data['pinned_tools'])
+        if prefs['agenda']:
+            self.body.addWidget(AgendaPanel(self, compact=True))
+        pinned_workspaces=[w for w in self.store.data['workspaces'] if w['pinned']]
+        pinned_notes=[n for n in find_notes(self.store.data['notes']) if n['pinned']]
+        groups=[]
+        if prefs['workspaces'] and pinned_workspaces:
+            widget=QWidget(); layout=QVBoxLayout(widget); layout.setContentsMargins(0,0,0,0); layout.setSpacing(7)
+            self.workspace_section('Workspaces',pinned_workspaces,target=layout); groups.append(widget)
+        if prefs['notes'] and pinned_notes:
+            widget=QWidget(); layout=QVBoxLayout(widget); layout.setContentsMargins(0,0,0,0); layout.setSpacing(7)
+            self.note_section('Pinned notes',pinned_notes,target=layout); groups.append(widget)
+        if groups:
+            group_layout=QHBoxLayout() if self.available_width()>=750 else QVBoxLayout(); group_layout.setSpacing(18)
+            for widget in groups: group_layout.addWidget(widget,1,Qt.AlignmentFlag.AlignTop)
+            self.body.addLayout(group_layout)
+        if prefs['favourites']: self.section('Favourites',[s for s in items if s['favourite']])
+        if prefs['recent']:
+            lookup={s['id']:s for s in all_items}; recent=[lookup[i] for i in self.store.data['recent'] if i in lookup][:4]
+            if recent: self.recent_section(recent)
+        if not any(prefs[k] for k in HOME_SECTIONS): self.body.addWidget(button('Choose homepage sections',lambda:self.navigate('Settings'),'link'))
+
+    def workspace_section(self,title,items,show_empty=False,target=None):
         if not items and not show_empty: return
-        self.body.addWidget(label(title,'section'))
+        target=self.body if target is None else target
+        self.section_heading(title,target,('View all',lambda:self.navigate('Workspaces')) if self.page=='Home' and title=='Workspaces' else None)
         if not items:
-            self.body.addWidget(label('No workspaces yet. Create one to group your resources.','muted')); return
+            target.addWidget(label('No workspaces yet. Create one to group your resources.','muted')); return
+        panel,container=self.widget_panel()
         for w in items:
-            tile=ShortcutTile(lambda w=w:self.launch_workspace(w)); tile.setAccessibleName('Launch '+w['name']); row=QHBoxLayout(tile); row.setContentsMargins(10,7,10,7); row.addWidget(self.icon_label('Workspaces')); text=label(w['name'],'tiletitle'); text.setWordWrap(True); row.addWidget(text,1); row.addWidget(label(str(len(w['resources']))+' resources','muted')); launch_all=button('Launch all',lambda checked=False,w=w:self.launch_all(w)); launch_all.setEnabled(bool(w['resources'])); launch_all.setAccessibleName('Launch all '+w['name']); row.addWidget(launch_all)
+            tile=ShortcutTile(lambda w=w:self.launch_workspace(w)); tile.setObjectName('workspaceRow'); tile.setAccessibleName('Launch '+w['name']); row=QHBoxLayout(tile); row.setContentsMargins(6,5,6,5); row.setSpacing(10)
+            ico=label(''); ico.setPixmap(app_pixmap('Workspaces',34)); ico.setFixedSize(34,34); row.addWidget(ico)
+            text=QVBoxLayout(); text.setSpacing(2); short_name=w['name'] if len(w['name'])<=40 else w['name'][:37]+'…'; title_label=label(short_name,'tiletitle'); title_label.setWordWrap(True); tile.setToolTip(w['name']+' · Select resources'); text.addWidget(title_label); text.addWidget(label(str(len(w['resources']))+' resources','muted')); row.addLayout(text,1)
+            launch_all=button('▶',lambda checked=False,w=w:self.launch_all(w),'mini'); launch_all.setToolTip('Launch all resources'); launch_all.setEnabled(bool(w['resources'])); launch_all.setAccessibleName('Launch all '+w['name']); row.addWidget(launch_all)
             if self.managing or self.page=='Workspaces':
                 menu=button('⋯',lambda checked=False,w=w:self.workspace_menu(w),'mini'); menu.setAccessibleName('Manage '+w['name']); row.addWidget(menu)
-            self.body.addWidget(tile)
+            container.addWidget(tile)
+        target.addWidget(panel)
     def launch_all(self,w):
         from .workspaces import launch_selected
         results=launch_selected(w,[r['id'] for r in w['resources']]); failures=[f'{n}: {e}' for n,e in results if e is not None]; self.status.setText(f'{len(results)-len(failures)} of {len(results)} launch requests succeeded.')
@@ -233,12 +354,18 @@ class MainWindow(QMainWindow):
             self.render()
         except Exception as exc: QMessageBox.warning(self,'Cannot change workspace',str(exc))
 
-    def note_section(self,title,notes,show_empty=False):
+    def note_section(self,title,notes,show_empty=False,target=None):
         if not notes and not show_empty: return
-        self.body.addWidget(label(title,'section'))
+        target=self.body if target is None else target
+        self.section_heading(title,target,('View all',lambda:self.manage_notes()) if title=='Pinned notes' else None)
+        panel,layout=self.widget_panel()
         for note in notes:
-            name=display_title(note); short=name[:65]+('…' if len(name)>65 else '')
-            b=button(short,lambda checked=False,ident=note['id']:self.open_note(ident),'recent'); b.setToolTip(name); self.body.addWidget(b)
+            name=display_title(note); limit=34 if target is not self.body and self.available_width()>=750 else 65; short=name[:limit]+('…' if len(name)>limit else '')
+            b=button(short,lambda checked=False,ident=note['id']:self.open_note(ident),'recent'); b.setIcon(themed_icon('notes',self.store.data['theme'])); b.setToolTip(name); b.setAccessibleName('Open note '+name); layout.addWidget(b)
+        target.addWidget(panel)
+
+    def manage_notes(self):
+        NotesDialog(self,self.store).exec(); self.render()
 
     def open_note(self,ident):
         NotesDialog(self,self.store,ident).exec(); self.render()
@@ -248,32 +375,28 @@ class MainWindow(QMainWindow):
         for b in self.nav.buttons(): b.setChecked(b.property('page')=='Shortcuts')
         self.render()
     def section(self,title,items):
-        self.body.addWidget(label(title,'section'))
+        self.section_heading(title,self.body,('View all',lambda:self.navigate('Shortcuts')) if title=='Favourites' else None)
         if not items: self.body.addWidget(label('No matching shortcuts.' if self.search.text().strip() else 'Nothing here yet. Add or favourite a shortcut to get started.','muted')); return
-        grid=QGridLayout(); grid.setSpacing(10)
-        columns=4 if self.width()>=1250 else 3 if self.width()>=1000 or self.store.data['sidebar_collapsed'] else 2
-        for i,s in enumerate(items):
-            tile=ShortcutTile(lambda s=s:self.run(s)); tile.setToolTip(s['target']); tile.setAccessibleName('Open '+s['name'])
-            lay=QHBoxLayout(tile); lay.setContentsMargins(10,8,10,8); lay.setSpacing(8)
-            if s.get('icon') in dict(EMOJIS):
-                ico=label(s['icon']); ico.setStyleSheet('font-family: "Segoe UI Emoji"; font-size: 18px;'); lay.addWidget(ico)
-            else: lay.addWidget(self.icon_label(s['kind']))
-            title=label(s['name'],'tiletitle'); title.setWordWrap(True); lay.addWidget(title,1)
-            if self.managing:
-                fav=button('★' if s['favourite'] else '☆',lambda checked=False,s=s:self.favourite(s),'mini'); fav.setAccessibleName(('Unfavourite ' if s['favourite'] else 'Favourite ')+s['name']); fav.setToolTip('Toggle favourite'); lay.addWidget(fav)
-                menu=button('⋯',lambda checked=False,s=s:self.edit_menu(s),'mini'); menu.setAccessibleName('Manage '+s['name']); lay.addWidget(menu)
-            grid.addWidget(tile,i//columns,i%columns)
-        for j in range(columns): grid.setColumnStretch(j,1)
-        self.body.addLayout(grid)
-    def recent_section(self,items):
-        self.body.addWidget(label('Recently used','section'))
-        if not items: self.body.addWidget(label('Nothing here yet.','muted')); return
+        tiles=[]
         for s in items:
-            b=button(s['name']+'   ·   '+s['category'],lambda checked=False,s=s:self.run(s),'recent'); b.setToolTip(s['target']); self.body.addWidget(b)
+            tile,layout=self.launcher_tile(s['name'],lambda s=s:self.run(s),s['kind'],shortcut_colour(s),s['icon'] if s.get('icon') in dict(EMOJIS) else None,s['target'])
+            if self.managing:
+                controls=QHBoxLayout(); controls.setSpacing(2); controls.addStretch()
+                fav=button('★' if s['favourite'] else '☆',lambda checked=False,s=s:self.favourite(s),'mini'); fav.setAccessibleName(('Unfavourite ' if s['favourite'] else 'Favourite ')+s['name']); fav.setToolTip('Toggle favourite'); controls.addWidget(fav)
+                menu=button('⋯',lambda checked=False,s=s:self.edit_menu(s),'mini'); menu.setAccessibleName('Manage '+s['name']); controls.addWidget(menu); controls.addStretch(); layout.addLayout(controls)
+            tiles.append(tile)
+        self.launcher_grid(tiles,self.body)
+    def recent_section(self,items):
+        self.section_heading('Recently used',self.body)
+        if not items: return
+        panel,layout=self.widget_panel()
+        for s in items:
+            b=button(s['name']+'   ·   '+s['category'],lambda checked=False,s=s:self.run(s),'recent'); b.setToolTip(s['target']); layout.addWidget(b)
+        self.body.addWidget(panel)
     def resizeEvent(self,event):
         super().resizeEvent(event)
         if hasattr(self,'body'):
-            bucket=lambda w: 5 if w>=1250 else 4 if w>=1000 else 3 if w>=820 else 2
+            bucket=lambda w: (launcher_columns(self.available_width(w)),self.available_width(w)>=750)
             if bucket(event.oldSize().width())!=bucket(event.size().width()): self.render()
     def run(self,s):
         try: launch(s); self.store.record(s['id']); self.status.setText('Opened '+s['name']); self.render()

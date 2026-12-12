@@ -1,14 +1,14 @@
 # Requirements and acceptance criteria
 
-Status convention: **I** = implemented in inspected V0.6.1 source (not necessarily live tested); **A** = agreed/planned requirement, not yet implemented; **P** = proposed/optional, confirm before committing scope; **U** = unresolved detail. See `HANDOVER.md` for evidence and actual test status. Do not mistake historical mockups for screenshots.
+Status convention: **I** = implemented in inspected V0.6.5 source (not necessarily live tested); **A** = agreed/planned requirement, not yet implemented; **P** = proposed/optional, confirm before committing scope; **U** = unresolved detail. See `HANDOVER.md` for evidence and actual test status. Do not mistake historical mockups for screenshots.
 
 ## R1 — Launcher, preferences, workspace basics (I)
 
 - Create/edit/delete named shortcuts with category, type, target, custom emoji and favourite flag. Types of ordinary shortcut: Website, Folder, Application (.exe); arbitrary files are workspace resources, not ordinary shortcut types. Validate http/https URLs without embedded credentials, existing folders and full executable paths. Open default browser, Windows folder or trusted executable. Search names, categories and types, filter categories, track last ten shortcut IDs. Homepage shows up to four recent shortcuts if enabled. User can favourite/unfavourite and add resources without editing code.
 - Existing categories: Development, Entertainment, Everyday, Finance, Health, Household, Shopping, System, Transport, Travel, University, Other; existing saved categories also appear. Defaults include GitHub, QMplus, National Rail, Personal projects, Calendar, Theatre tickets, Downloads. Do not assume the user's actual settings are identical to these defaults.
-- All six built-in tools are pinned by default on new/migrated installations without a pin list; pins are separate from shortcut favourites. Unpinned/hidden tools remain searchable. Manage mode reveals editing controls, Tools exposes pins, Workspaces page management menu. Sidebar collapses/expands and persists. Search on Home covers shortcuts, tools, note text/title, workspace/resource names. Current search is not a global OS hotkey or command palette.
+- All seven built-in tools are pinned by default on new/migrated installations without a pin list; pins are separate from shortcut favourites. Unpinned/hidden tools remain searchable. Manage mode reveals editing controls, Tools exposes pins, Workspaces page management menu. Sidebar collapses/expands and persists. Search on Home covers shortcuts, tools, note text/title, workspace/resource names. Current search is not a global OS hotkey or command palette.
 - Four selectable persisted themes: Soft Dark (default), Clean Light, Sage, Midnight Blue. Local settings path, additive migrations, error reporting and preservation of existing data. No cloud sync. Notes and workspaces stored locally. No change to existing credential/profile locations.
-- V0.6.1 homepage: colourful app icons with labels, no always-visible border per tile; responsive 3–8 columns; separate grouped surfaces for workspaces and pinned notes, side-by-side when enough width. Preferences for Quick actions, Workspaces, Pinned notes, Favourites, Recently used (last one off by default). Empty notes/workspaces hidden. Hidden items searchable, don't delete pins on hide. Retain keyboard navigation/accessible labels and all themes. Fix Manage alignment issue before or alongside next checkpoint.
+- Home uses a responsive launcher with three to eight columns. Manage reveals controls below the labels. Quick actions, Workspaces, Pinned notes and Favourites start visible. Recently used and Your day start hidden. Empty workspace and note groups stay hidden. Hiding a section preserves its data and pins.
 
 ## R2 — Notes, Workspace links and simple utilities (I)
 
@@ -46,16 +46,18 @@ Total B 5h30. Semester C unknown, empty until configured by user. Saved override
 - Browser contract: see Architecture. Open a fresh Add Hours drawer manually on Timelog; fill six fields only after explicit command; verify them; refuse populated form, retain same entry on errors. User reviews/submits/cancels manually. Draft progress is not submission progress. No automatic duplicate detection or bulk multi-day support. Do not reintroduce URL query-based drawer check.
 - Future advanced OTJ (A, V0.13): choose multiple dates/weeks, timetable generation, holiday/sickness/non-teaching exclusions, duplicate detection against existing entries, editable review table, progress/hours tracking, more reliable automatic drawer opening if safe, technical activity history, CSV exports, custom activity logging templates. Keep manual confirmation of submission unless owner explicitly revisits safety and portal rules; no fake hours. Semester boundaries and holidays must be verified with owner before generation. No mandatory feature now.
 
-## R6 — Calendar (A; next release V0.6.2–0.6.5)
+## R6 — Calendar
 
-Owner primarily uses Google Calendar for annual leave, birthdays, social events, travel and holidays. One personal Google account only. Wants quick creation, today's events, upcoming events, reminders and desktop notifications. Small popup with four immediately visible fields: event name, date, start/end time, all-day toggle. Default event duration 1 hour. Main goal fewer clicks than Google Calendar; all three goals (quick entry, UI improvement, useful dashboard) equally important. Big update welcomed but split into checkpoints.
+One personal Google account, primary calendar, UK time. The staged popup and agenda are available. Windows reminders are opt-in while the app is running.
 
-### R6a — Authentication (A, V0.6.2)
+### R6a — Authentication (I, V0.6.2)
 
-- Use Google Calendar API and personal Google OAuth desktop flow, not service account or prefilled browser URL as primary implementation. Optional integration; rest of app must work disconnected/offline. Sign-in in normal browser, grant appropriate minimum scopes, store tokens securely outside Git, refresh where permitted. Connection status, account identity where feasible, disconnect control; meaningful errors including denied/cancelled login, missing client configuration, expiry and network failure. Never ask for password or secrets in chat. Guide owner through Google Cloud setup using current official instructions at implementation time; specific client/scopes/storage mechanism not chosen yet.
-- Keep auth/data retrieval separate from UI; avoid blocking GUI thread; mock API/credential store, no live calendar writes during tests. First checkpoint establishes read capability, not event creation. Plan scopes for later event creation without unnecessary calendar management permissions. Explicitly document whether disconnect means local token removal and/or remote revocation.
+- Optional browser sign-in with a Desktop OAuth client. Read-only access and event creation use separate consent actions. Sign-in and reads after restart were verified by the owner. Account selection happens in the browser.
+- The app encrypts tokens for the current Windows user, renews access on demand and supports local disconnect. Google consent remains until revoked separately. See [Calendar setup](CALENDAR_SETUP.md) for permissions and [known issues](KNOWN_ISSUES.md) for outstanding checks.
 
-### R6b — Quick events (A, V0.6.3)
+### R6b — Quick events (live creation verified and staged UI accepted, V0.6.3)
+
+The owner selected 09:00–13:00 and 13:00–17:00 UK time for half days. Primary calendar only. Presets use editable titles, Google default colours and configurable reminders. No automatic birthday suffix. The original scope follows.
 
 | Preset | Default | Recurrence / extra |
 |---|---|---|
@@ -69,17 +71,19 @@ Owner primarily uses Google Calendar for annual leave, birthdays, social events,
 | University deadline | all day | none |
 | Social event | 1 hour | none |
 
-Nine presets including Standard. User chose other eight explicitly; standard is agreed baseline. Selecting preset applies defaults, not hard-coded employer hours. Start/end and all-day editable; exact leave hours, default colour/reminder and naming conventions unresolved. Proposed optional auto-append Birthday suffix; don't assume exact desired naming. Editable preset defaults in Settings; custom user-created presets were proposed earlier but not explicitly selected in questionnaire, confirm scope before expanding. More options hides recurrence (none/daily/weekly/monthly/yearly), location, description, reminder settings and potentially calendar/colour selection. One primary calendar/account default; selection among calendars not explicitly requested. Use timezone-aware date-times (owner in UK; handle DST), Calendar all-day exclusive end dates (convert from inclusive UI), recurrence semantics and sensible handling of midnight/invalid ranges. Validate title/time/date, guard repeated clicks, do not claim success without API confirmation. For uncertain network result reconcile before retry; prefer idempotency strategy where feasible. No full edit/delete UI or natural-language parsing in V0.6.
+The owner accepted a staged popup for preset and name, timing, optional details and review. Back preserves the draft. Repeat choices are none, daily, weekly, monthly and yearly. Location, description and Google reminders are optional. The app validates time ranges and UK clock changes and converts inclusive all-day dates for Google. Only explicit Save sends a creation request. Check Google Calendar before retrying an uncertain save. Duplicate checks cover matching requests from this app.
 
-### R6c — Agenda and dashboard (A, V0.6.4)
+### R6c — Agenda and dashboard (revised layout accepted, V0.6.4)
 
-Dedicated Calendar page for today/upcoming, quick creation and open existing events in Google Calendar. Small month navigator/date picker concept; don't build elaborate weekly editor. Home modular Your day card with today's events and coming up; hidden/compact when disconnected, no invented example events in production. Integrate existing homepage visibility settings. Expand recurring instances accurately, show all-day vs timed/multiday, timezone handling. Clear loading/empty/disconnected/error states. Cache upcoming events as appropriate, show last-updated/stale label and no claim of live data when offline. Cache privacy/retention/size TBD. No agenda/API code in V0.6.1.
+The Calendar page shows a selected day and the next seven days with a date picker, Today, Refresh, creation and links to existing events. Your day starts hidden and shows up to two events per group. Both views support recurring instances, timed and multi-day events, disconnection, loading, empty results and failed refreshes. The app retains up to two windows in memory and marks results as stale after five minutes. See [agenda behaviour](CALENDAR_SETUP.md#v064--agenda).
 
-### R6d — Reminders (A, V0.6.5)
+### R6d — Google reminders (I) and desktop notifications (implemented locally, delivery verification pending, V0.6.5)
 
-Calendar reminder defaults or overrides at event creation (example choices none, 10 min, 1h, 1 day; actual defaults configurable). Desktop notifications while app running, avoid repeats; account for timezones and past events; handle permission/error. Closed-app background notification support deferred until tray/startup V0.10; do not claim alerts while app fully closed. Google Calendar's own reminders remain independent. Notification privacy and exact scheduling implementation TBD.
+The event editor supports Google’s calendar default, no reminder, at start, 10 or 30 minutes before, one hour before and one day before. Desktop notifications while app running, avoid repeats; account for timezones and past events; handle permission/error. Closed-app background notification support deferred until tray/startup V0.10; do not claim alerts while app fully closed. Google Calendar's own reminders remain independent. Event titles default to hidden. Desktop reminders have independent timing, group simultaneous alerts and use recent occurrence hashes to suppress repeats. See [Calendar setup](CALENDAR_SETUP.md#v065--desktop-reminders).
 
-## R7 — Developer centre (A, V0.7)
+## R7 — Developer centre (partially implemented, V0.7)
+
+V0.7.1 implements discovery, branch and working-tree status, latest commit, local upstream counts and VS Code/GitHub launch actions. File details, history and the project creator remain planned.
 
 High enthusiasm from owner. Git dashboard: discover repos within configurable personal projects root (default known C:\Personal-projects), show branch, working-tree changes, last commit, unpushed commits, remote status, changed files/history, open VS Code/GitHub. Read-only first; actual remote freshness distinguish from cached tracking refs, no automatic fetch/push or credential prompt by default. Optional commit/pull/push controls require review/explicit action; do not bypass Git hooks (owner has used a separate project commit report hook). Project creator: name and language/framework (Python, Streamlit, JS and other templates), generate folders, starter files, README, `.gitignore`, initialise Git, optional venv and VS Code, matching workspace. Avoid overwrite, path traversal, arbitrary shell, and installing dependencies without disclosure/consent. Exact templates/UI TBD.
 
@@ -114,3 +118,8 @@ Standalone Windows installer, no Python needed for end user, first-run onboardin
 ## R15 — Not planned for V1.0
 
 **P:** custom API dashboard, AI natural-language assistant, cross-device sync, mobile companion, plugin architecture, community templates, file organiser. **Rejected/deprioritised:** text formatter, unit converter, dedicated quick search, screenshot utility. No separate full calendar editor, multiple Google accounts or natural-language event parsing in V0.6. No application rewrite to a different framework agreed.
+
+
+## Owner roadmap update — 12 December 2026
+
+Existing implemented behaviours and safety requirements above remain unchanged. For future feature approval and checkpoint scope, use ROADMAP.md and FEATURE_BACKLOG.md; these supersede older planning status, not functional contracts. New approved requirements: first-launch tutorial; multi-date selection for the same Calendar event (confirm distinct dates versus continuous span); persistent reordering of tools/shortcuts in Manage mode. Friends’ task reminders, penalties and social blocking are proposals only.

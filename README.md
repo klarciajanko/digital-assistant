@@ -1,65 +1,108 @@
-# Digital Assistant — V0.5
+# Digital Assistant · V0.7.1
 
-Personal Windows desktop assistant for productivity, shortcuts and automation.
+I’m building a Windows desktop app in Python for everyday tasks and my apprenticeship. I use it to open the files, websites and apps I need together, take notes, check my Google Calendar and see which local Git projects have changes. It also helps me log technical activities in a spreadsheet and prepare training records for OneAdvanced. I review and submit those records myself.
 
-## Run
+## Where to find things
 
-From the project root in PowerShell:
+| Page | What you can do |
+| --- | --- |
+| **Home** | Launch pinned tools, open favourite shortcuts, view pinned notes and workspaces, and optionally see recent shortcuts and your agenda. |
+| **Calendar** | Check your primary Google calendar, browse dates, open events in the browser and create an event. |
+| **Workspaces** | Save a group of resources for a task and open all or just the ones you select. |
+| **Shortcuts** | Add, edit, categorise, favourite or delete links to websites, local folders and Windows applications. Choose an emoji for each shortcut if you like. |
+| **Tools** | Find all seven tools, including those you’ve unpinned. Click a star to change which tools appear on Home. |
+| **Developer** | Scan your projects folder, check Git status, and open a repository in VS Code or on GitHub. |
+| **Settings** | Change the theme and Home sections, manage Calendar access and event presets, and configure desktop reminders. |
+
+## Home and navigation
+
+- **Search** finds shortcuts by name, type or category, tools, note titles and text, workspace names and resources. Hiding a Home section leaves its contents searchable.
+- **Manage** reveals pin and edit controls. Tool pins and shortcut favourites are independent. The launcher also works with the keyboard using Tab, Enter and Space.
+- **Settings → Homepage** controls Quick actions, Your day, Workspaces, Pinned notes, Favourites and Recently used. Your day and Recently used start hidden. The app remembers the last ten shortcut IDs and shows up to four on Home.
+- **Appearance** offers Soft Dark, Clean Light, Sage and Midnight Blue. The app remembers your theme and whether the sidebar is collapsed.
+
+## The seven tools
+
+| Tool | What it does |
+| --- | --- |
+| **New event** | Choose a preset, enter a name, set dates and times, then review before saving to Google Calendar. |
+| **Quick notes** | Capture a note from Home with Save or Cancel. Open the full manager from Tools to search, edit, pin and delete notes. The manager autosaves edits. |
+| **Google Workspace** | Open Docs, Sheets, Slides, Forms, Drive or Calendar in your browser. Create blank documents, spreadsheets, presentations and forms using your browser’s Google sign-in. |
+| **Calculator** | Type an expression or use the buttons, then copy the result or clear it. Supports parentheses, powers and remainders. The `%` operator gives the remainder after division. |
+| **Karaoke** | Enter a song and artist to open a YouTube karaoke search and a Google lyrics search. Playback happens in the browser. |
+| **Log technical activity** | Choose a date, describe the activity and select a category from your configured Google Sheet. Save adds a row to the sheet. |
+| **OTJ assistant** | Prepare off-the-job training entries for OneAdvanced from a single activity or saved semester timetable. Review the entries and total hours before filling each draft. |
+
+## Git dashboard
+
+Open **Developer → Scan folder** to scan your saved projects folder, which defaults to `C:\Personal-projects`. Use **Choose folder** to scan and remember a different location. Discovery stops at each working tree and skips dependency folders and linked directories. The dashboard needs Git on your PATH. Run `git --version` in PowerShell to check it is available.
+
+- The table shows each repository’s current branch and working-tree status. The change count includes tracked changes and individual untracked files. **Clean** means no changes were counted.
+- Select a row to see the repository path, latest commit and **Local tracking data**. Ahead and behind counts use the upstream ref already on disk. Scanning is read-only and works without a GitHub sign-in. Use your usual Git client to fetch fresh remote information.
+- Click **Open in VS Code** to open the selected folder. **Open on GitHub** appears when the repository’s `origin` points to a recognised GitHub URL.
+
+## Workspaces
+
+For example, a study workspace could include a VS Code project, a PDF assignment brief, a folder of lecture notes and a course website. Click the workspace to choose what to launch, or use **Launch all**. The app requests each resource in order and reports failures individually.
+
+You can add, edit, remove and reorder resources, copy targets from shortcuts, and duplicate, rename, reorder, pin or delete workspaces. Copied targets are independent. Deleting a workspace leaves the files on disk.
+
+Only add trusted resources. Files use Windows file associations. VS Code projects can be folders or `.code-workspace` files. The app looks for VS Code on PATH and in standard Windows installation folders. Browser settings control where tabs open.
+
+## Google Calendar
+
+The [Calendar setup guide](docs/CALENDAR_SETUP.md) covers connecting one personal account, enabling event creation and checking the agenda. Local tools work without a Google account.
+
+- **Calendar** shows the selected day and the next seven days in UK time, including recurring, all-day and multi-day events. Use the date picker, **Today**, **Refresh** or **Open**. The Calendar website shortcut still opens your browser.
+- **Your day** is an optional Home panel with up to two entries for today and two coming up. Enable it under **Settings → Homepage**. It can load event titles when the app starts. The app keeps recent results in memory and displays a timestamp and warning if a refresh fails.
+- **New event** uses the date you’re viewing. Choose Standard, Birthday, Full day off, Half day off AM, Half day off PM, Holiday, Appointment, University deadline or Social event. The half-day defaults are 09:00–13:00 and 13:00–17:00. Holiday end dates are inclusive. Birthdays repeat yearly.
+- **Optional details** include repeats, a Google reminder, location and description. Back preserves your draft. Only **Save to Google Calendar** sends it. Check Google Calendar before retrying an uncertain save. Duplicate checks cover repeat attempts from this app using the same name and start.
+- **Settings → Edit event presets** changes the defaults. Use Google Calendar itself to edit or delete existing events.
+### Windows desktop reminders
+
+Go to **Settings → Desktop reminders** to enable alerts while the app is open. Choose one or more timings for timed events, such as **5 minutes before** and **At start**. All-day events can alert at a separate UK time on the first day. Click **Save reminders** to apply your choices.
+
+Alerts are off by default, and event titles stay hidden unless you opt in. When enabled, the app checks the primary calendar about every five minutes and pauses alerts if the schedule is stale. **Test notification** requests a Windows banner without creating an event. [Desktop reminder setup](docs/CALENDAR_SETUP.md#v065--desktop-reminders)
+
+## Activity and training records
+
+**Google Sheets** uses its own service account. Share the target spreadsheet with that account and keep its JSON file at `%LOCALAPPDATA%\DigitalAssistant\credentials\google-sheets.json`. The logger expects Date, Thing and Category in B2–D2 and a category dropdown in D3. Enter the sheet URL and worksheet name, then choose **Connect / refresh categories**. The app remembers the sheet details and keeps no local activity history. If a save is uncertain, check the sheet before retrying.
+
+**OneAdvanced** uses a separate Chromium browser profile. Choose Activity → Details → Review → Log. Select only sessions you attended, enter the actual learning impact and check the times and total. You can edit semester presets. For completed eligible training, open **Add Hours** yourself and request a fill into a fresh form. Review and submit or cancel each draft in OneAdvanced. The progress bar counts drafts filled. If anything is uncertain, check Timelog before retrying.
+
+## Run on Windows
+
+From the project folder in PowerShell, with the existing virtual environment:
 
 ```powershell
 .\.venv\Scripts\python.exe main.py
 ```
 
-Dependencies are unchanged from V0.3.3. For a fresh installation, create a virtual environment, install `requirements.txt`, and install the Playwright Chromium browser (`python -m playwright install chromium`) if using OTJ autofill.
+For a fresh checkout with Python installed, run these commands first:
 
-## V0.4
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
 
-- **Quick notes:** open from Home or Tools, create notes, edit title/body, search either field, pin notes to Home, and delete after confirmation. Every edit saves locally. Notes are plain text, stored in `settings.json`, not encrypted or synced to Google. If saving fails, the editor keeps the draft and retries before changing notes or closing.
-- **Google Workspace:** open Docs, Sheets, Slides, Forms, Drive and Calendar in the default browser. Create new Docs, Sheets, Slides and Forms directly. Google handles authentication using the browser's account; no API setup or new credentials are needed. To open a specific existing document directly, add its URL as an ordinary website shortcut.
-- **Quick actions:** all six tools are pinned initially. Click the star on a tool card to toggle its homepage pin. Unpinned tools remain accessible from Tools and Home search. Existing shortcut favourites remain separate.
-- **Themes:** Settings → Theme. Soft Dark (default), Clean Light, Sage and Midnight Blue. The choice applies immediately and persists. The Windows title bar follows the theme where supported by Windows.
-- **OTJ assistant:** removed the extra eligibility/duplicate-check confirmation checkbox. Individual session selection, validation, manual opening of Add Hours and manual review/submission remain unchanged. No automatic submission or advanced bulk logging added.
+For OneAdvanced autofill and the local Chromium test fixture, also install Playwright’s browser:
 
-Existing user settings are migrated additively at startup. Shortcuts, recent history, Google Sheets settings, and saved OTJ semester presets are retained. Settings are normally in `%LOCALAPPDATA%\DigitalAssistant\settings.json`. Browser profiles and Google credentials remain in their original locations outside this repository. Back up settings before upgrading. Do not run multiple instances against the same settings file.
+```powershell
+.\.venv\Scripts\python.exe -m playwright install chromium
+```
 
-## Tests
+## Local data and privacy
+
+Settings, notes, shortcuts, workspaces, presets and the chosen projects folder live in `%LOCALAPPDATA%\DigitalAssistant\settings.json`. This file is plain text. Run one copy of the app at a time. Close it and back up settings before upgrading. Keep local settings, backups, browser profiles and credentials out of Git and shared copies.
+
+Calendar tokens are encrypted for your Windows account. The downloaded client JSON is a separate file. **Disconnect** removes the saved Calendar sign-in on this PC. Google account permissions can be revoked separately.
+
+## Tests and project notes
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-The suite includes the original tests, model/persistence and migration tests, theme contrast checks, local Chromium form tests, and Qt offscreen smoke tests. GUI tests are skipped when PySide6 is unavailable. They use temporary settings and mocked browser/process launches; they do not write to real Google Sheets or OneAdvanced. The V0.4 build environment lacked PySide6 and could not install it, so the GUI tests must be run on a machine with the existing project environment. The local Chromium fixture verifies autofill and refusal to overwrite a populated form, with a mock HTML form rather than the live portal. Live Google sign-in and OneAdvanced submission are not part of the automated suite.
+Tests use temporary settings and Git repositories, simulated Google responses and a local Chromium form. Check real Windows launches, browser behaviour and account connections separately. Never send test records to a live sheet or training portal.
 
-## Manual Windows smoke check
-
-1. Launch the assistant and confirm existing favourites and shortcuts are present.
-2. Open Settings; switch through each theme. Restart and confirm the chosen theme persists.
-3. Open Quick notes, create and edit a note, pin it, search by body text, close and reopen. Confirm it appears on Home. Delete your test note.
-4. Unpin Calculator from Home, then pin it again from Tools. Open it and evaluate `2+2`.
-5. Open Google Workspace, open an existing document list, and create a new blank document if desired. This uses your ordinary browser.
-6. Open OTJ Assistant, verify Semester A/B presets and that the extra checkbox is gone. If testing autofill, use actual completed eligible training only, review manually, and cancel rather than submit any test form. Existing browser automation source is unchanged.
-7. Check Karaoke and the technical activity logger. Do not write test entries to a real activity sheet.
-
-## Next planned release
-
-V0.6: Google Calendar quick-add, presets and agenda. Additional system integrations and advanced OTJ logging remain future work.
-
-## V0.5 update
-
-- **Workspaces**: use the new navigation page to create a named collection of websites, Windows applications, files, folders and VS Code project folders or `.code-workspace` files. Add new resources or copy existing shortcut targets into a workspace. Copies are independent: changing a shortcut later does not change the workspace. Use Move up/down to set launch order; the workspace management menu supports Edit, Duplicate, Pin/Unpin, Move up/down and Delete. Clicking a workspace opens a selection dialog; Launch all requests all resources immediately. A failed resource is reported without blocking other resources. Websites request new tabs in the default browser, but browser settings control actual tab/window placement. File opening uses Windows file associations; only add trusted files and applications. VS Code is located via PATH or standard per-user/system installation paths, and opened in a new window using an argument list (not a shell command). A non-standard installation can be added as a regular application resource, but project-folder launching requires a discoverable VS Code executable.
-- **Homepage**: compact horizontal tool and shortcut cards, theme-coloured outline icons for navigation and built-in tools, and preservation of explicit saved shortcut emojis. Click Manage to show pin/edit controls on Home or Shortcuts; the Tools page exposes pins and the Workspaces page exposes management menus. Category filters and recent shortcuts are still available. Sidebar collapse/expand state is saved. Tools are grouped under Personal, Development and System (future tools; no new system monitor yet).
-- **OTJ wizard**: Activity → Details → Review → Log. Choose semester or individual activity and date, select attended sessions and enter actual learning impact, review all fields and total, then explicitly open OneAdvanced. Back retains entries unless you change the selected timetable. Single-entry timing controls are shown by default; university session timing/type can be expanded as needed. Saved semester management remains available in step 1. Manual Add Hours, explicit fill, manual review/submission, and existing validation remain. The progress bar counts drafts filled, not submissions. If a fill was requested before the browser closes, check Timelog before preparing those entries again. No bulk multi-day logging or automatic submission was added. `app/oneadvanced.py` is unchanged from the V0.4 source.
-- **Settings**: two additive keys (`workspaces`, `sidebar_collapsed`); existing values and all four themes are retained. No new dependencies or API credentials. All workspace data is local, in the existing settings file. Do not include credentials or sensitive files in shared workspace definitions.
-
-### V0.5 installation
-
-Close the app. Back up `%LOCALAPPDATA%\DigitalAssistant\settings.json`. Extract the incremental update ZIP over the existing V0.4 project folder. Run `python -m pytest -q` using the project's virtual environment, then launch `main.py` as before. The ZIP does not include settings, credentials, browser profile, Git history or a virtual environment. No reinstall of requirements is needed.
-
-### V0.5 verification
-
-The build environment passed all 76 non-GUI tests (48 prior + 28 new), including the existing local Chromium fixture. Both Qt test modules were skipped because PySide6 is unavailable here and pip could not obtain it. Run the full suite on Windows; the Qt tests use offscreen rendering, temporary settings and mocked launches. They do not test actual Windows file associations, live Google login, the live OneAdvanced portal or visual layout. Verify these manually:
-
-1. Check Home in all four themes, with Manage off/on, sidebar collapsed/expanded, and a narrow window. Restart and verify your chosen theme and sidebar state. Verify existing notes, pins, shortcuts, Sheet settings and semester presets.
-2. Create a workspace with a website, a project folder, an existing local file and a VS Code project. Reorder resources, save, duplicate, pin/unpin and search. Launch only one resource, then launch all; verify default browser tabs and the correct VS Code project. Remove a test workspace and confirm its files remain.
-3. Run through the OTJ wizard with actual completed activity details. Confirm Back preserves details, review shows each selected entry and total, and an invalid/blank impact blocks progression. If testing the browser, open Add Hours and use a genuine completed activity; cancel a test form rather than submit it. Review any actual submissions manually. Verify the existing calculator, karaoke, notes, Google Workspace and activity logger, without creating fake live records.
-4. Commit the update once accepted. V0.6 is the planned Calendar release; no Calendar API or advanced OTJ automation is included here.
+See [requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [known issues](docs/KNOWN_ISSUES.md), [release history](docs/CHANGELOG.md) and the [roadmap](docs/ROADMAP.md).

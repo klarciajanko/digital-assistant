@@ -1,7 +1,7 @@
 """Quick notes editor. Each edit is saved locally; no external service."""
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QLineEdit, QListWidget, QListWidgetItem, QPlainTextEdit, QMessageBox, QWidget)
+    QLineEdit, QListWidget, QListWidgetItem, QPlainTextEdit, QMessageBox, QWidget, QCheckBox)
 from .notes import display_title, find_notes
 
 
@@ -97,3 +97,31 @@ class NotesDialog(QDialog):
     def done(self,result):
         if self.save_pending(): super().done(result)
         else: QMessageBox.warning(self,'Note not saved','Your edits are still in the editor. Resolve the storage error before closing.')
+
+
+class QuickNoteDialog(QDialog):
+    """Small capture popup. Existing note management retains its autosave behaviour."""
+    def __init__(self,parent,store):
+        super().__init__(parent); self.store=store; self.manage_requested=False
+        self.setWindowTitle('New note'); self.resize(420,300)
+        layout=QVBoxLayout(self); layout.setContentsMargins(20,20,20,16); layout.setSpacing(12)
+        heading=QLabel('New note'); heading.setObjectName('hero'); layout.addWidget(heading)
+        self.title=QLineEdit(); self.title.setPlaceholderText('Title (optional)'); self.title.setAccessibleName('Note title'); layout.addWidget(self.title)
+        self.text=QPlainTextEdit(); self.text.setPlaceholderText('Write something…'); self.text.setAccessibleName('Note text'); layout.addWidget(self.text,1)
+        self.pin=QCheckBox('Pin to Home'); layout.addWidget(self.pin)
+        row=QHBoxLayout(); self.manage=QPushButton('Manage notes'); self.manage.setObjectName('link'); self.manage.clicked.connect(self.open_manager); row.addWidget(self.manage); row.addStretch()
+        cancel=QPushButton('Cancel'); cancel.clicked.connect(self.reject); row.addWidget(cancel)
+        self.save_button=QPushButton('Save note'); self.save_button.setObjectName('primary'); self.save_button.clicked.connect(self.save_note); row.addWidget(self.save_button); layout.addLayout(row)
+        self.title.textChanged.connect(self.refresh); self.text.textChanged.connect(self.refresh); self.refresh(); self.text.setFocus()
+        for control in self.findChildren(QPushButton): control.setAutoDefault(False)
+    def refresh(self,*_):
+        has_text=bool(self.title.text().strip() or self.text.toPlainText().strip()); self.save_button.setEnabled(has_text)
+        self.manage.setEnabled(not has_text); self.manage.setToolTip('Save or cancel the current draft before managing notes.' if has_text else 'Open your saved notes')
+    def open_manager(self):
+        if self.save_button.isEnabled(): return
+        self.manage_requested=True; self.accept()
+    def save_note(self):
+        if not self.save_button.isEnabled(): return
+        try: self.store.create_note(title=self.title.text(),body=self.text.toPlainText(),pinned=self.pin.isChecked())
+        except Exception as exc: QMessageBox.warning(self,'Cannot save note',str(exc)); return
+        self.accept()

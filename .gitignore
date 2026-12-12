@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local Google OAuth and service account files
+client_secret*.json
+credentials.json
+credentials/
+google-sheets.json
+calendar-client.json
+calendar-token.dpapi*
+token.json

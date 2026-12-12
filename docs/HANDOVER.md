@@ -1,19 +1,39 @@
-# Codex handover — start here
+# Codex handover — consult when resuming unfinished work
+
+## Latest owner roadmap decisions — 12 December 2026
+
+Use ROADMAP.md for approved checkpoints and FEATURE_BACKLOG.md for postponed/rejected/proposed scope. The Git implementation was interrupted by a Codex usage limit; original prompt not supplied. Verify current read-only dashboard before extending it. Preserve all uncommitted changes. Inspect app/git_dashboard.py, app/developer_ui.py, integration points and relevant tests. Do not commit/push or implement Git mutations. New approved follow-ups: Calendar multi-date selection, Manage-mode reordering and first-launch tutorial. All advanced apprenticeship work is postponed.
+
+The original handover was based on the owner's flattened source ZIP. The current Windows verification is recorded below.
+
+## Current working tree · V0.7.1
+
+The read-only Git overview passed automated and native Windows checks with temporary repositories and settings. Remaining owner checks are scanning the preferred projects folder and opening a repository in VS Code and the browser. V0.7.2 covers changed-file details. The Calendar verification record follows.
+
+Start with the [feature guide](../README.md) and [known issues](KNOWN_ISSUES.md). Klara confirmed live Calendar sign-in, reading after restart and event creation. She accepted the staged popup. Her V0.6.4 feedback led to clearer event rows and a shared month picker. Klara accepted the revised agenda. The V0.6.5 Windows run passed 197 tests. Calendar reads and writes in the automated suite use dummy data.
+
+Native Windows reported tray message support. Automated tests mocked notification calls. Preserve local and untracked changes.
+
+## Historical handover notes
+
+The sections below describe earlier checkpoints. Use the current working tree and roadmap for implementation status.
+
+**V0.6.2 update (12 Dec 2026)** — KI-01 follow-up and optional Calendar read access implemented locally. 122 Windows tests passed. Klara confirmed live sign-in and successful Check access after restart. Live renewal after expiry and disconnect remain unverified. No event writes. The V0.6.1 handover below is historical.
 
 **As of:** 12 December 2026. **Project:** Digital Assistant, V0.6.1. **Owner:** Klara. **Goal:** transfer ongoing development from ChatGPT conversation/ZIP patches to OpenAI Codex in VS Code, with no application source changes in this handover.
 
-## Current state
+## V0.6.1 state
 
 V0.6.1 visual overhaul is installed according to owner feedback: colourful launcher and grouped widgets, homepage section preferences, quick-note popup, all previous tools. Owner reports good except a Manage-mode visual issue: wrapped Google Workspace text overlaps/touches its icon. All 12 acceptance checklist items were marked complete; no actual final V0.6.1 Windows pytest output provided. V0.5 had 88 tests passing after GUI test hotfix. The next approved milestone is V0.6.2 personal Google Calendar OAuth/read access; not implemented. Do not jump to V0.6.3 event writes or overhaul the whole UI.
 
-## First task recommendation
+## Original first task recommendation (historical)
 
 1. Read `AGENTS.md`, this file, `KNOWN_ISSUES.md`, `ARCHITECTURE.md`, `REQUIREMENTS.md` R6 and `DESIGN_GUIDELINES.md`. Check actual working tree and latest commit. Ask only if checkout/version doesn't match. No need to have owner repeat questionnaires.
 2. Establish baseline: run full tests in existing Windows venv and record actual results. Launch UI. Inspect Manage mode and repair the icon/label/pin geometry defect (small V0.6.1 follow-up) without changing normal launcher design. Add targeted regression test; check wrapped labels in Tools and Favourites, all themes and window sizes. Preserve settings. Show owner concise result and ask for visual acceptance where needed.
 3. Once accepted, plan V0.6.2 as separate checkpoint: optional Google OAuth for one personal account, secure token storage outside repo, sign-in/refresh/read/disconnect state, no live write. Review current official Google docs; explain Cloud project, enable Calendar API, consent screen and desktop client setup step-by-step, including permissions/testing limitations. Do not request private credentials in chat. Use dummy values/fixtures. Design service boundary and choose dependency/scopes with minimal access; avoid blocking GUI. Confirm unresolved choices only when they matter. Do not reuse Sheets credentials.
 4. After authentication/read is working, V0.6.3 presets and event creation; V0.6.4 agenda; V0.6.5 reminders and reliability. Full scope in Roadmap and Requirements. Owner is especially looking forward to Git dashboard and project creator after Calendar.
 
-## Suggested first Codex prompt
+## Original Codex prompt (historical)
 
 > Read AGENTS.md and docs/HANDOVER.md, then the linked docs. Inspect the current repo, Git status and installed V0.6.1 code; do not overwrite local changes. Run the existing tests in my Windows virtual environment. Investigate and fix only the Manage-mode launcher alignment issue described in KNOWN_ISSUES.md KI-01: Google Workspace's two-line label overlaps/touches its icon. Preserve the colourful launcher, all themes, settings and existing features, especially app/oneadvanced.py and app/otj_ui.py. Add a real regression check, report actual tests/skips and tell me how to verify visually. Do not start Google Calendar authentication or commit/push until we agree the fix. Explain changes and any commands I need to run.
 

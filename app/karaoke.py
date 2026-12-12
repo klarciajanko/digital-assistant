@@ -6,8 +6,10 @@ class KaraokeDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle('Karaoke')
-        self.resize(450, 220)
+        self.resize(420, 210)
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 20, 20, 16)
+        layout.setSpacing(12)
         layout.addWidget(QLabel('Find a karaoke backing track and lyrics.'))
         form = QFormLayout()
         self.song = QLineEdit()

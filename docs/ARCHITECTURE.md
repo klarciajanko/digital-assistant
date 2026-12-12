@@ -1,13 +1,17 @@
-# Architecture — inspected V0.6.1
+# Architecture — V0.7.1
 
-Evidence: reconstructed snapshot from `digital-assistant-v0.5-source.zip` + `digital-assistant-v0.6.1-update.zip`. These are source archives, not the live checkout; compare local Git state before changing. No application source was modified for handover.
+This describes the Windows working tree. See [Handover](HANDOVER.md) for the earlier archive baseline.
 
 ## Stack and entry point
 
-Python desktop, PySide6/Qt Widgets (Fusion style), native Windows paths/process launches; no server/frontend framework/database. `main.py` builds QApplication, chooses installed font, creates Store and saves additive migrations, applies theme, builds/shows MainWindow, applies title-bar theme where supported, enters Qt event loop. Startup exception is shown as critical message. Requirements as inspected: `PySide6>=6.8,<7`, `pytest>=8,<10`, `openpyxl>=3.1,<4`, `gspread>=6,<7`, `playwright` (unpinned). `openpyxl` remains listed despite current Google Sheets approach; don't remove without usage check. Actual local Python version not verified. No Google Calendar OAuth dependency yet. Playwright Chromium browser installation required for OTJ.
+Python desktop, PySide6/Qt Widgets (Fusion style), native Windows paths/process launches; no server/frontend framework/database. `main.py` builds QApplication, chooses installed font, creates Store and saves additive migrations, applies theme, builds/shows MainWindow, applies title-bar theme where supported, enters Qt event loop. Startup exception is shown as critical message. [requirements.txt](../requirements.txt) lists the dependencies, including Google auth libraries, requests and tzdata. OTJ uses Playwright Chromium.
 
 ```text
 main.py → Store / theme → MainWindow (app/ui.py)
+                         ├─ agenda_ui.py → calendar_service.py → agenda.py → Google Calendar
+                         ├─ event_ui.py → calendar_events.py / calendar_service.py
+                         ├─ calendar_ui.py → calendar_service.py → Google OAuth / Windows DPAPI
+                         ├─ developer_ui.py → git_dashboard.py → local Git
                          ├─ actions.py → browser / os.startfile / subprocess
                          ├─ group_ui.py → workspaces.py → actions / VS Code
                          ├─ notes_ui.py → notes.py / Store
@@ -29,7 +33,12 @@ main.py → Store / theme → MainWindow (app/ui.py)
 | `app/dashboard.py` | HOME_SECTIONS, default preferences, APP_COLOURS/SHORTCUT_COLOURS, launcher_columns, shortcut_colour |
 | `app/icons.py` | Theme-aware navigation glyphs, colourful app pixmaps (Qt drawing) |
 | `app/theme.py` | THEMES/DEFAULT_THEME, stylesheet, apply_theme |
-| `app/productivity.py` | TOOLS registry (six IDs), DEFAULT_PINNED, WORKSPACE URL tuples |
+| `app/productivity.py` | TOOLS registry (seven IDs), DEFAULT_PINNED, WORKSPACE URL tuples |
+| `app/calendar_ui.py`, `app/calendar_service.py` | Connection controls, encrypted token storage, Google reads and saves |
+| `app/event_ui.py`, `app/calendar_events.py` | Staged editor, preset defaults, UK time validation and event mapping |
+| `app/agenda_ui.py`, `app/agenda.py` | Shared agenda state, Home and Calendar views, instance retrieval and UK date boundaries |
+| `app/calendar_picker.py` | Shared Qt date editor and themed month popup for the agenda and event form |
+| `app/developer_ui.py`, `app/git_dashboard.py` | Developer page, background repository discovery and read-only Git snapshots |
 | `app/notes.py` | Pure note model, timestamps, search/title helpers |
 | `app/notes_ui.py` | NotesDialog autosave manager, QuickNoteDialog explicit capture |
 | `app/workspaces.py` | Resource/workspace records, validation, duplicate/reorder, VS Code discovery, launch_selected outcomes |
@@ -47,33 +56,38 @@ main.py → Store / theme → MainWindow (app/ui.py)
 
 ## Storage and migration
 
-`Store(path=None)` uses `%LOCALAPPDATA%\DigitalAssistant\settings.json` on Windows; fallback `~/.local/share/DigitalAssistant/settings.json`. The real user settings were intentionally not supplied or inspected. `Store.save()` writes UTF-8 JSON to `.tmp` sibling then replaces target. No multi-instance locking; run one app against a settings file. `_replace(key,value)` rolls back in-memory value on save failure, used by newer settings/notes/workspaces; older shortcut operations mutate before save (don't claim universally transactional). Startup checks root/shortcut structure, normalises known theme and pins, validates notes/workspaces, adds default home prefs and collapsed flag. Invalid config can raise, original file preserved by failing before save. Unknown settings keys retained; unknown pin IDs removed; home preferences retains unknown future keys. Back up settings before changing schema. No automatic backups yet.
+`Store(path=None)` uses `%LOCALAPPDATA%\DigitalAssistant\settings.json` on Windows; fallback `~/.local/share/DigitalAssistant/settings.json`. The real user settings were intentionally not supplied or inspected. `Store.save()` writes UTF-8 JSON to `.tmp` sibling then replaces target. No multi-instance locking; run one app against a settings file. `_replace(key,value)` rolls back in-memory value on save failure, used by newer settings/notes/workspaces; older shortcut operations mutate before save (don't claim universally transactional). Startup checks root/shortcut structure, normalises known theme and pins, validates notes/workspaces, adds default home prefs and collapsed flag. Invalid config can raise, original file preserved by failing before save. Unknown settings keys retained; unknown pin IDs removed; home preferences retains unknown future keys. Back up settings before changing schema. The first save that adds the agenda preference copies the existing settings to `settings.before-agenda.json`. The first custom event preset can also trigger a one-off backup.
 
 | Key | Structure / meaning |
 |---|---|
 | `shortcuts` | list `{id,name,category,kind,target,icon,favourite}`, UUID IDs |
 | `recent` | list of shortcut IDs, max 10 on record; Home shows up to 4 |
 | `theme` | string among four theme names |
-| `pinned_tools` | tool IDs (`notes`, `workspace`, `calculator`, `activity`, `karaoke`, `otj`) |
+| `pinned_tools` | tool IDs (`event`, `notes`, `workspace`, `calculator`, `activity`, `karaoke`, `otj`) |
 | `notes` | list `{id,title,body,created,updated,pinned}`; plain text; unique IDs |
 | `workspaces` | list `{id,name,pinned,resources:[{id,name,kind,target}]}`; independent copies of shortcut targets |
 | `sidebar_collapsed` | bool |
-| `home_sections` | bool map `actions`, `workspaces`, `notes`, `favourites`, `recent` (default false for recent only) |
+| `home_sections` | Boolean flags for `actions`, `agenda`, `workspaces`, `notes`, `favourites` and `recent`. Agenda and recent default to hidden. |
+| `desktop_reminders` | Optional local preferences for enabled state, lead minutes, all-day switch, UK clock time and title visibility. |
+| `event_presets` | Optional overrides for the nine event presets, including suggested titles, timing, recurrence and reminders. |
+| `projects_folder` | Optional absolute path for Developer scans. First save backs up existing settings to `settings.before-developer.json`. |
 | `activity_google_url`, `activity_google_sheet` | configured sheet URL/title; no local activity data |
 | `otj_presets` | legacy Semester A session presets |
 | `otj_semesters` | per-semester overrides with `{name,start,hours,minutes,activity}` lists |
 
-No Calendar tokens, account settings, event cache, workflow store, monitoring service or database exists. Keep future credentials and sensitive cached data separate from general settings, choose and document protection and lifecycle. Do not commit real data. Notes currently not encrypted. `.gitignore` excludes `.env`, `.venv` etc. but not arbitrary token JSON; improve secret ignore strategy before OAuth.
+Calendar credentials live under the app’s local `credentials` folder. Saved tokens use Windows Data Protection API (DPAPI) encryption. Notes, settings and their backups remain plain text. Never commit local data.
 
 ## UI/data flow
 
 `MainWindow` renders contents into scroll area using page and current search. `navigate` clears search/category and Manage state; `render` rebuilds widgets, not a virtualised model. Home search matches all tools/notes/workspaces/shortcuts irrespective of visibility. `launcher_tile` creates vertical Qt layout icon/title plus optional controls in Manage or Tools; `launcher_grid` responsive column calculation, `resizeEvent` rerenders when width bucket changes. Use `ShortcutTile` accessible name, mouse release and Enter/Space. Grouped widget surfaces for notes/workspaces. Tool factories in `open_tool` open modal QDialogs; Home empty search notes route to `QuickNoteDialog`, manager via Tools/search/pinned notes. New features should avoid concentrating business logic in MainWindow. Qt events may be deferred; test after event processing.
 
+The Developer panel sends scan requests to `GitDashboard`, which runs discovery and Git commands on a worker thread. A Qt signal returns repository snapshots to the panel. Ahead and behind counts come from local refs. Selected rows supply launch targets to the shared workspace launcher.
+
 ## Launch and external write contracts
 
 `actions.WebsiteAction` validates http/https and rejects embedded credentials; default browser. Folder uses `os.startfile`; Application existing absolute `.exe`, `subprocess.Popen([target], cwd=parent, shell=False)`. Workspaces support `Website`, `Application`, `File`, `Folder`, `VS Code project`; `launch_selected` iterates stored order, catches per-resource errors, returns `(name, error_or_None)` list. VS Code finder checks PATH (`Code.exe`, `code`, `code.cmd`, related Code.exe) and LOCALAPPDATA/ProgramFiles/ProgramFiles(x86) standard folders; uses `--new-window` and resolved target. No guarantee of app load after accepted launch. Resource schema doesn't enforce target existence when loading saved data, but validation on save/launch does. No arbitrary shell strings.
 
-Google Workspace links open normal browser (Docs/Sheets/Slides/Forms `.new`; Drive/Calendar existing service). No OAuth yet. Karaoke builds YouTube `search_query=song artist karaoke` and Google `q=song artist lyrics` encoded, both required. Calculator AST whitelisted number/unary/binary operations, max length 200, abs exponent <=100, finite result <=1e100; never eval.
+Google Workspace links open normal browser (Docs/Sheets/Slides/Forms `.new`; Drive/Calendar existing service). These links use browser sign-in. Karaoke builds YouTube `search_query=song artist karaoke` and Google `q=song artist lyrics` encoded, both required. Calculator AST whitelisted number/unary/binary operations, max length 200, abs exponent <=100, finite result <=1e100; never eval.
 
 Sheets: `connect(url,title)` uses gspread service account JSON `%LOCALAPPDATA%\DigitalAssistant\credentials\google-sheets.json` with spreadsheets scope and 20s timeout. `validate_headers` checks B2:D2; `categories` reads D3 rule ONE_OF_LIST or ONE_OF_RANGE, dedupes options. `append_activity` finds last nonempty B3:D row using FORMULA render, checks next row exists and empty, copies D3 validation when absent, writes number serial date and literal strings in B–D and date formatting through batch_update. Not a cross-client transaction; a concurrent writer can race. Warn on ambiguous write; no automatic retry. Current connection/save synchronous in ActivityDialog; possible UI blocking (future improvement).
 
@@ -88,8 +102,14 @@ Working baseline SHA-256 of `app/oneadvanced.py`: `bf19916cc5ffe87bf89351147f56b
 
 ## Tests / extension approach
 
-Use pure models and injectable launchers/service boundaries, fake sheets and mock HTTP, temp Store, Qt offscreen smoke tests where available. Test files: `test_core.py`, `test_karaoke.py`, `test_oneadvanced_drawer.py`, `test_otj.py`, `test_otj_browser_fixture.py`, `test_productivity.py`, `test_revised_tools.py`, `test_v04_gui.py`, `test_v05_gui.py`, `test_v05_workspaces.py`, `test_v061_dashboard.py`, `test_v061_gui.py`. Browser fixture local Chromium; no external account. GUI tests skip if PySide6 unavailable; ensure event processing in visibility tests. No live account writes by tests. Run `python -m pytest -q` in venv.
+Use pure models and injectable launchers/service boundaries, fake sheets and mock HTTP, temp Store, Qt offscreen smoke tests where available. Calendar tests cover the service, event mapping, agenda and both Qt flows. Browser fixture local Chromium; no external account. GUI tests skip if PySide6 unavailable; ensure event processing in visibility tests. No live account writes by tests. Run `python -m pytest -q` in venv.
 
-### Proposed Calendar architecture (not implemented)
+### Calendar data flow
 
-Design separate auth/token store, Calendar API adapter, pure event/preset validation and mapping, UI dialogs/views, optional cache and reminders service. Prefer injected clients and testable pure mapping functions. Keep blocking OAuth/API calls off GUI thread with safe Qt signals/cancellation. Choose libraries/scopes after checking official Google docs; do not use Google Sheets service account. Secure token persistence and disconnect semantics need decisions, not claimed existing. For date/time use timezone-aware UK/default calendar zone handling and explicit inclusive-to-exclusive all-day conversion. Separate event creation from read-only auth checkpoint. No process/service changes to OTJ.
+- `CalendarController` in `calendar_ui.py` manages sign-in, checking access and local disconnect. `CalendarService` handles OAuth, token renewal and Google requests. The [setup guide](CALENDAR_SETUP.md) explains permissions and local files.
+- `EventDialog` in `event_ui.py` collects the preset and name, timing and optional details, then displays a review. `calendar_events.py` validates London times and converts inclusive last dates to exclusive end dates. After explicit Save, the service looks up a stable ID derived from title and start. It checks the event again after an uncertain response. It does not automatically repeat the insert.
+- `agenda.py` requests the selected UK day and seven following days, handles pagination, maps recurring instances expanded by Google and checks event links. `Agenda` in `agenda_ui.py` shares in-memory results between Calendar and Home. It tracks the latest date requested while a read is running. Failed refreshes retain a labelled previous result if available. Confirmed saves and connection changes invalidate the cache.
+- OAuth, event submission and agenda reads run on worker threads. Qt signals carry results back to the interface. The existing Sheets logger uses a separate service account.
+### Windows reminders
+
+`app/reminders.py` validates preferences and computes due occurrences using elapsed seconds and London dates. `app/reminder_ui.py` owns the settings panel, timers, Windows delivery and local duplicate suppression. It reuses the agenda worker and cache for today while preserving the selected date. Timers stop on window close. Qt requests a message through a temporary system tray icon. Delivery is subject to Windows notification settings. See [behaviour and storage](CALENDAR_SETUP.md#v065--desktop-reminders).

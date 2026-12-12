@@ -23,20 +23,17 @@ Historical choices and rationale, with implementation status. Dates are approxim
 | D17 | Manage mode, category grouping, collapsible sidebar | Hide clutter until needed; separate Personal/Development/System. Implemented V0.5, revised V0.6.1. |
 | D18 | Launcher + modular dashboard, colourful icons | V0.4 and V0.5 still felt chaotic; owner questionnaire selected C with B, Google Chrome/Spotify/Apple inspirations, explicitly colourful. Implemented foundation V0.6.1. |
 | D19 | Curated Home, visibility controls | No specific mandatory homepage contents, some scrolling okay; hidden recents default; empty groups hidden, search independent. Implemented V0.6.1. Full layout editor later. |
-| D20 | Quick popups vs complex pages | Small quick action popups, complex tools full size. Partly implemented; notes manager/OTJ remain dialogs. Calendar page planned. |
-| D21 | Google Calendar API OAuth vs browser-only | Need read upcoming events, recurrence and reminders, not just prefilled browser event. Personal account only; separate from Sheets service account; optional. Approved, not implemented. |
-| D22 | Nine Calendar presets and 1h default | User wants fast popup with name/date/start/end/all-day; birthday repeats annually, leave/holiday defaults. Preset colours/times/naming configurable, exact choices unresolved. Approved. |
-| D23 | Calendar split into five checkpoints | Isolate UI, auth, event creation, agenda, notifications for debugging. V0.6.1 only completed; no auth yet. |
-| D24 | Notifications while running first | Closed app cannot send desktop reminders without background execution. Tray/startup deferred V0.10. Planned. |
+| D20 | Quick popups vs complex pages | Small quick action popups, complex tools full size. Partly implemented; notes manager/OTJ remain dialogs. Calendar page implemented in V0.6.4. |
+| D21 | Optional Google Calendar connection | Separate personal OAuth client, Windows-encrypted tokens, separate read and write permission actions. Local disconnect keeps Google consent unchanged. |
+| D22 | Nine editable event presets | Owner accepted staged entry. Half days default to 09:00–13:00 and 13:00–17:00. Birthday repeats yearly. Timing, title, repeat and reminder defaults can be edited. |
+| D23 | Calendar milestones | Launcher, connection, event creation and agenda implemented. Your day is opt-in. Agenda data stays in memory and becomes stale after five minutes. V0.6.5 added opt-in Windows reminders. |
+| D24 | Notifications while running first | Titles hidden by default. Local preferences apply independently of Google reminders. A temporary notification icon supports delivery. Persistent tray operation and startup remain planned for V0.10. |
 | D25 | Developer/system tools high priority | Owner loves Git/project creator/PC/network, PDF highly useful, clipboard handy. Roadmap V0.7–0.9. Not implemented. |
 | D26 | Drop generic utilities | Text formatter, unit converter, dedicated quick search and screenshot utility judged meh/not useful. File organiser optional. AI/API dashboard/sync beyond V1.0. |
 | D27 | V1.0 bounded stable distribution | Installer, secure creds, backups, onboarding, accessibility, settings import/export, docs, testing; no endless feature creep. Planned. |
 
 ## Pending choices (do not assume resolved)
 
-- Manage-mode overlap cause/fix: inspect real Qt layout; screenshot shows symptom only.
-- Exact OAuth client config, scopes, libraries, secure token store (e.g. Windows credential mechanisms vs encrypted file), disconnect/revoke behaviour, refresh token policy, consent screen/testing limitations. Verify current Google documentation; no API keys/client files provided for Calendar.
-- Primary calendar only vs selectable calendars within personal account (one account is firm). Exact default half-day times, title conventions, birthday suffix, preset colours/reminders, whether custom preset creation beyond editable defaults is required. Avoid assuming employer schedule.
-- Cache retention/protection, retry/idempotency, reminder scheduling, timezone behaviour when travelling, notification privacy. Establish before live writes.
+- Future Calendar choices include how to handle travel outside the UK. The current app uses the primary calendar and UK time. See [Calendar setup](CALENDAR_SETUP.md).
 - Windows popup vs embedded page migration for complex tools, future drag/drop layout, icons/theme expansions, template languages, repo discovery policy, performance polling cadence, system metrics provider, PDF library, clipboard privacy defaults, background workflow security and packaging/signing/update method.
 - Any undocumented pre-V0.3 details: early archives exist but full historical conversation unavailable; source supersedes discarded prototypes. Do not invent prior approvals.
