@@ -16,18 +16,18 @@ QFrame#sidebar { background: @side; border-right: 1px solid @border; }
 QFrame#sidebar QLabel { background: transparent; }
 QFrame#tile, QFrame#panel { background: @card; border: 1px solid @border; border-radius: 10px; }
 QFrame#tile QLabel, QFrame#panel QLabel { background: transparent; }
-QLabel#hero { font-size: 27px; font-weight: 600; }
-QLabel#section { font-size: 17px; font-weight: 600; }
+QLabel#hero { font-size: 25px; font-weight: 600; }
+QLabel#section { font-size: 16px; font-weight: 600; }
 QLabel#muted { color: @muted; }
-QLabel#logo { color: @accent; font-size: 19px; font-weight: 600; }
-QLabel#tiletitle { font-size: 15px; font-weight: 600; }
+QLabel#logo { color: @accent; font-size: 16px; font-weight: 600; }
+QLabel#tiletitle { font-size: 14px; font-weight: 500; }
 QFrame#tile:hover, QFrame#tile:focus { border-color: @accent; }
 QPushButton { background: @card; border: 1px solid @border; border-radius: 7px; padding: 7px 11px; }
 QPushButton:hover { background: @hover; border-color: @accent; }
 QPushButton:focus { border-color: @accent; }
 QPushButton#primary { background: @primary; color: @onprimary; border: 1px solid @primary; font-weight: 600; }
 QPushButton#primary:hover, QPushButton#primary:focus { border-color: @accent; }
-QPushButton#nav { background: transparent; border: 1px solid transparent; padding: 10px; text-align: left; }
+QPushButton#nav { background: transparent; border: 1px solid transparent; padding: 8px; text-align: left; }
 QPushButton#nav:checked { background: @select; color: @onselect; font-weight: 600; }
 QPushButton#nav:hover { border-color: @border; }
 QPushButton#mini { padding: 4px 7px; background: transparent; border: 1px solid transparent; }

@@ -3,6 +3,7 @@ import json, os, uuid
 from .productivity import TOOLS, DEFAULT_PINNED
 from .notes import new_note, timestamp
 from .theme import THEMES, DEFAULT_THEME
+from .workspaces import validate_workspace, duplicate_workspace, moved
 
 DEFAULTS = [
     ('GitHub','Development','Website','https://github.com/','GH'),
@@ -43,6 +44,13 @@ class Store:
             raise ValueError('Invalid notes configuration. Original file unchanged.')
         if len({n['id'] for n in notes})!=len(notes):
             raise ValueError('Duplicate note IDs. Original file unchanged.')
+        self.data.setdefault('workspaces', [])
+        workspaces=self.data['workspaces']
+        if not isinstance(workspaces,list): raise ValueError('Invalid workspace configuration.')
+        for workspace in workspaces: validate_workspace(workspace)
+        if len({w['id'] for w in workspaces})!=len(workspaces): raise ValueError('Duplicate workspace IDs.')
+        self.data.setdefault('sidebar_collapsed', False)
+        if not isinstance(self.data['sidebar_collapsed'],bool): raise ValueError('Invalid sidebar configuration.')
     def save(self):
         self.path.parent.mkdir(parents=True,exist_ok=True)
         tmp=self.path.with_suffix('.tmp')
@@ -88,3 +96,25 @@ class Store:
         raise KeyError('Note not found')
     def delete_note(self, ident):
         self._replace('notes',[n for n in self.data['notes'] if n['id']!=ident])
+
+    def set_sidebar_collapsed(self, value):
+        self._replace('sidebar_collapsed',bool(value))
+    def upsert_workspace(self, workspace):
+        from copy import deepcopy
+        validate_workspace(workspace)
+        workspace=deepcopy(workspace)
+        items=self.data['workspaces']
+        if any(w['id']==workspace['id'] for w in items):
+            new=[workspace if w['id']==workspace['id'] else w for w in items]
+        else: new=[*items,workspace]
+        self._replace('workspaces',new)
+    def remove_workspace(self, ident):
+        self._replace('workspaces',[w for w in self.data['workspaces'] if w['id']!=ident])
+    def copy_workspace(self, ident):
+        copy=duplicate_workspace(next(w for w in self.data['workspaces'] if w['id']==ident))
+        self.upsert_workspace(copy)
+        return copy['id']
+    def move_workspace(self, ident, offset):
+        items=self.data['workspaces']
+        index=next(i for i,w in enumerate(items) if w['id']==ident)
+        self._replace('workspaces',moved(items,index,offset))
