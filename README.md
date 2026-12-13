@@ -1,6 +1,15 @@
-# Digital Assistant · V0.7.1
+# Digital Assistant · V0.7.2
 
 Digital Assistant is a Windows desktop app built with Python. It launches groups of files, websites and apps, keeps local notes, shows Google Calendar events and checks the status of local Git repositories. It also logs technical activities to Google Sheets and fills OneAdvanced training drafts for manual review and submission.
+
+## Install and open
+
+1. Extract the source ZIP to a writable folder on Windows 11. Open the folder containing `setup.bat`.
+2. Install the [Python Install Manager](https://docs.python.org/3.14/using/windows.html), open PowerShell, and run `py install 3.14`. Check that `py -3.14 --version` prints `Python 3.14.x`.
+3. Double-click **setup.bat** with an internet connection. It creates a local `.venv`, installs the Python packages and downloads Playwright Chromium. From PowerShell you can run `.\setup.bat` to keep the output visible. Look for **Setup complete**.
+4. Double-click **Launch DA.bat**. Home opens without an account. Try the calculator or save a note, then add your own local shortcuts in **Shortcuts**.
+
+For updates, close the app, back up your settings and run **setup.bat** again from the updated folder. The app continues to use your existing Windows user data.
 
 ## Where to find things
 
@@ -11,12 +20,12 @@ Digital Assistant is a Windows desktop app built with Python. It launches groups
 | **Workspaces** | Save a group of resources for a task and open all or selected resources. |
 | **Shortcuts** | Add, edit, categorise, favourite or delete links to websites, local folders and Windows applications. Optionally assign an emoji to each shortcut. |
 | **Tools** | Find all seven tools, including unpinned tools. Click a star to change which tools appear on Home. |
-| **Developer** | Scan the configured projects folder, check Git status, and open a repository in VS Code or on GitHub. |
+| **Developer** | Scan the configured projects folder, review changed files, and open a repository in VS Code or on GitHub. |
 | **Settings** | Change the theme and Home sections, manage Calendar access and event presets, and configure desktop reminders. |
 
 ## Home and navigation
 
-- **Search** finds shortcuts by name, type or category, tools, note titles and text, workspace names and resources. Hiding a Home section leaves its contents searchable.
+- **Global search** is available on every page. It finds pages, tools, shortcuts by name, type or category, note titles and text, and workspaces by name or resource. Use Up and Down to select a suggestion, Enter to open it, Tab to accept the inline preview, and Escape to dismiss suggestions. Hiding a Home section leaves its contents searchable.
 - **Manage** reveals pin and edit controls. Tool pins and shortcut favourites are independent. The launcher also works with the keyboard using Tab, Enter and Space.
 - **Settings → Homepage** controls Quick actions, Your day, Workspaces, Pinned notes, Favourites and Recently used. Your day and Recently used start hidden. The app remembers the last ten shortcut IDs and shows up to four on Home.
 - **Appearance** offers Soft Dark, Clean Light, Sage and Midnight Blue. The app remembers the selected theme and whether the sidebar is collapsed.
@@ -35,10 +44,11 @@ Digital Assistant is a Windows desktop app built with Python. It launches groups
 
 ## Git dashboard
 
-Open **Developer → Scan folder** to scan the saved projects folder, which defaults to `C:\Personal-projects`. Use **Choose folder** to scan and remember a different location. Discovery stops at each working tree and skips dependency folders and linked directories. The dashboard needs Git on PATH. Run `git --version` in PowerShell to check it is available.
+Install [Git for Windows](https://git-scm.com/install/win) and run `git --version` in a new PowerShell window to check it is on PATH. Open **Developer → Choose folder** to select a local folder containing your repositories. The app remembers it. Use **Scan folder** to refresh. Discovery stops at each working tree and skips dependency folders and linked directories.
 
-- The table shows each repository’s current branch and working-tree status. The change count includes tracked changes and individual untracked files. **Clean** means no changes were counted.
+- The table shows each repository’s current branch and working-tree status. The change count includes tracked changes and individual untracked files. Each detected rename counts once. **Clean** means no changes were counted.
 - Select a row to see the repository path, latest commit and **Local tracking data**. Ahead and behind counts use the upstream ref already on disk. Scanning is read-only and works without a GitHub sign-in. Use a Git client to fetch fresh remote information.
+- **Changed files** shows paths relative to the selected repository, with staged, unstaged, untracked and conflict statuses. Renames show the original and current paths. Use **Scan folder** to refresh the list and count together.
 - Click **Open in VS Code** to open the selected folder. **Open on GitHub** appears when the repository’s `origin` points to a recognised GitHub URL.
 
 ## Workspaces
@@ -49,9 +59,15 @@ Add, edit, remove and reorder resources, copy targets from shortcuts, and duplic
 
 Only add trusted resources. Files use Windows file associations. VS Code projects can be folders or `.code-workspace` files. The app looks for VS Code on PATH and in standard Windows installation folders. Browser settings control where tabs open.
 
-## Google Calendar
+## Optional integrations
 
-The [Calendar setup guide](docs/CALENDAR_SETUP.md) covers connecting one personal account, enabling event creation and checking the agenda. Local tools work without a Google account.
+The **Google Workspace** launcher uses the sign-in in your default browser. Use the steps below for the separate Calendar and Sheets integrations. Keep credential files in your Windows profile.
+
+### Google Calendar
+
+1. Follow the [Calendar setup guide](docs/CALENDAR_SETUP.md) to enable the Calendar API, configure a test user and create a **Desktop app** OAuth client.
+2. Save the downloaded JSON as `%LOCALAPPDATA%\DigitalAssistant\credentials\calendar-client.json`. Create the `credentials` folder if needed.
+3. In **Settings → Google Calendar**, choose **Connect read-only** and complete sign-in in the browser. Choose **Check access** to verify the connection. Use **Enable event creation** if you want to save events from the app.
 
 - **Calendar** shows the selected day and the next seven days in UK time, including recurring, all-day and multi-day events. Use the date picker, **Today**, **Refresh** or **Open**. The Calendar website shortcut opens the browser.
 - **Your day** is an optional Home panel with up to two entries for today and two coming up. Enable it under **Settings → Homepage**. It can load event titles when the app starts. The app keeps recent results in memory and displays a timestamp and warning if a refresh fails.
@@ -64,32 +80,22 @@ Go to **Settings → Desktop reminders** to enable alerts while the app is open.
 
 Alerts are off by default. Event titles are hidden unless enabled in reminder settings. When enabled, the app checks the primary calendar about every five minutes and pauses alerts if the schedule is stale. **Test notification** requests a Windows banner without creating an event. [Desktop reminder setup](docs/CALENDAR_SETUP.md#v065--desktop-reminders)
 
-## Activity and training records
+### Google Sheets activity logger
 
-**Google Sheets** uses its own service account. Share the target spreadsheet with that account and keep its JSON file at `%LOCALAPPDATA%\DigitalAssistant\credentials\google-sheets.json`. The logger expects Date, Thing and Category in B2–D2 and a category dropdown in D3. Enter the sheet URL and worksheet name, then choose **Connect / refresh categories**. The app remembers the sheet details and keeps no local activity history. If a save is uncertain, check the sheet before retrying.
+1. In your Google Cloud project, enable the **Google Sheets API** and create a [service-account JSON key](https://docs.cloud.google.com/iam/docs/keys-create-delete).
+2. Save the key as `%LOCALAPPDATA%\DigitalAssistant\credentials\google-sheets.json`. Share the target spreadsheet with the service-account email as **Editor**.
+3. Put **Date**, **Thing** and **Category** in B2, C2 and D2, and add a category dropdown in D3.
+4. Open **Tools → Log technical activity**. Enter the spreadsheet URL and exact worksheet tab name, then choose **Connect / refresh categories**. Confirm the dialog shows the worksheet and category count before saving an activity.
 
-**OneAdvanced** uses a separate Chromium browser profile. Choose Activity → Details → Review → Log. Select only attended sessions, enter the actual learning impact and check the times and total. Semester presets are editable. For completed eligible training, open **Add Hours** manually and request a fill into a fresh form. Review and submit or cancel each draft in OneAdvanced. The progress bar counts drafts filled. If anything is uncertain, check Timelog before retrying.
+The app remembers the sheet details and keeps no local activity history. If a save is uncertain, check the sheet before retrying.
 
-## Run on Windows
+### OneAdvanced
 
-From the project folder in PowerShell, with the existing virtual environment:
+Open **Tools → OTJ assistant**. A new profile starts in **Single entry** with empty semester timetables. To create a timetable, select a semester and choose **Manage saved timetable**. Select only sessions attended, enter the actual learning impact and review the times and total.
 
-```powershell
-.\.venv\Scripts\python.exe main.py
-```
+Existing saved timetables carry forward. If you still use the old built-in Semester B timetable, open the previous app version before upgrading, choose **Semester B → Manage saved timetable**, then click **Save**. This saves those sessions in your local settings. You can also recreate your timetable through the same editor after upgrading.
 
-For a fresh checkout with Python installed, run these commands first:
-
-```powershell
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-For OneAdvanced autofill and the local Chromium test fixture, also install Playwright’s browser:
-
-```powershell
-.\.venv\Scripts\python.exe -m playwright install chromium
-```
+For autofill, choose **Open OneAdvanced** and sign in to the supported MyWorkplace Timelog in the dedicated Chromium window. Open **Add Hours** manually and click **Fill open form**. Review and submit or cancel each draft in OneAdvanced. The progress bar counts drafts filled. If anything is uncertain, check Timelog before retrying.
 
 ## Local data and privacy
 
@@ -104,5 +110,7 @@ Calendar tokens are encrypted for the current Windows account. The downloaded cl
 ```
 
 Tests use temporary settings and Git repositories, simulated Google responses and a local Chromium form. Check real Windows launches, browser behaviour and account connections separately. Never send test records to a live sheet or training portal.
+
+Before preparing a release, run `.\.venv\Scripts\python.exe release_check.py` from the checkout. After staging is approved, run it with `--staged` to check the exact Git index. The checker reports filenames and categories for sensitive paths or recognised credential patterns. Review the release contents and Git commit identity separately. Git archives of older revisions can still contain material removed from the current tree.
 
 See [requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [known issues](docs/KNOWN_ISSUES.md), [release history](docs/CHANGELOG.md) and the [roadmap](docs/ROADMAP.md).

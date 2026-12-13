@@ -2,7 +2,7 @@ from pathlib import Path
 import json,sys,re
 from PySide6.QtCore import QDate,QTime,QProcess,Qt
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QGroupBox,QLabel,QPushButton,QDateEdit,QTimeEdit,QSpinBox,QComboBox,QPlainTextEdit,QMessageBox,QLineEdit,QScrollArea,QWidget,QDialogButtonBox,QStackedWidget,QProgressBar)
-from .otj import ACTIVITIES,DEFAULT_PRESETS,validate_batch,semester_presets
+from .otj import ACTIVITIES,validate_batch,semester_presets
 from .otj_review import review_text
 
 class Session(QGroupBox):
@@ -50,6 +50,8 @@ class OTJDialog(QDialog):
         title=QLabel('What are you logging?'); title.setObjectName('section'); first.addWidget(title)
         description=QLabel('Choose a saved university timetable or enter an individual activity.'); description.setWordWrap(True); first.addWidget(description)
         form=QFormLayout(); self.mode=QComboBox(); self.mode.addItems(['Semester A','Semester B','Semester C','Single entry']); form.addRow('Activity',self.mode)
+        if store.data.get('otj_start_mode') == 'Single entry':
+            self.mode.setCurrentText('Single entry')
         self.day=QDateEdit(QDate.currentDate()); self.day.setCalendarPopup(True); self.day.setDisplayFormat('dd/MM/yyyy'); self.day.setMaximumDate(QDate.currentDate()); form.addRow('Completed on',self.day); first.addLayout(form)
         self.preset_button=QPushButton('Manage saved timetable…'); self.preset_button.clicked.connect(self.save_presets); first.addWidget(self.preset_button)
         self.mode_hint=QLabel(); self.mode_hint.setWordWrap(True); self.mode_hint.setObjectName('muted'); first.addWidget(self.mode_hint); first.addStretch()
@@ -100,8 +102,6 @@ class OTJDialog(QDialog):
         for session in self.sessions:
             self.session_layout.removeWidget(session); session.deleteLater()
         self.sessions=[]
-        if hasattr(self,'empty_label'):
-            self.empty_label.deleteLater(); del self.empty_label
         mode=self.mode.currentText()
         presets=semester_presets(self.store.data).get(mode,[dict(name='Single activity',start='09:00',hours=1,minutes=0,activity=ACTIVITIES[-1])])
         for preset in presets:
@@ -109,9 +109,12 @@ class OTJDialog(QDialog):
             if mode=='Single entry': session.edit.setChecked(True)
         self.detail_title.setText('Activity details' if mode=='Single entry' else 'Sessions attended')
         self.preset_button.setVisible(mode!='Single entry')
-        self.mode_hint.setText(f'{len(presets)} saved sessions. Continue to choose the ones you attended.' if mode!='Single entry' else 'Continue to enter the time, activity type and learning impact.')
-        if not presets:
-            self.empty_label=QLabel('No timetable configured. Use Manage saved presets to add sessions.'); self.session_layout.addWidget(self.empty_label)
+        if mode == 'Single entry':
+            self.mode_hint.setText('Continue to enter the time, activity type and learning impact.')
+        elif presets:
+            self.mode_hint.setText(f'{len(presets)} saved sessions. Continue to choose the ones you attended.')
+        else:
+            self.mode_hint.setText('No timetable saved. Use Manage saved timetable to add sessions, or choose Single entry.')
     def save_presets(self):
         mode=self.mode.currentText()
         if mode=='Single entry': return

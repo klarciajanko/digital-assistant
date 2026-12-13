@@ -21,11 +21,16 @@ class CalendarController(QObject):
         self.message = ''
         self.finished.connect(self.complete)
 
+    def setup_hint(self):
+        return ('Enable the Calendar API in Google Cloud and create a Desktop app OAuth client. '
+                f'Save the downloaded JSON as {self.service.client}. '
+                'Then choose Connect read-only or Enable event creation. See the Calendar setup guide in the README.')
+
     def start(self, action):
         if self.busy or self.reading:
             return
         if action in ('connect', 'write') and not self.service.client.is_file():
-            self.complete(f'Save the Desktop app OAuth file as {self.service.client}, then click Connect.')
+            self.complete(self.setup_hint())
             return
         self.busy = True
         self.message = {'connect': 'Choose your personal account in the browser. Sign-in times out after two minutes.',
@@ -45,7 +50,7 @@ class CalendarController(QObject):
         except CalendarError as error:
             message = str(error)
         except ImportError:
-            message = 'Install the packages in requirements.txt to enable Calendar.'
+            message = 'Run setup.bat to install the packages required for Google Calendar.'
         except OSError:
             message = 'Check Windows credential folder permissions and browser availability.'
         except Exception:
@@ -101,6 +106,8 @@ class CalendarPanel(QFrame):
     def refresh(self):
         saved = self.controller.service.tokens.path.is_file()
         default = 'Sign-in saved. Check access to verify it.' if saved else 'Disconnected. Connect to check your primary calendar.'
+        if not saved and not self.controller.service.client.is_file():
+            default = self.controller.setup_hint()
         self.status.setText('Loading agenda…' if self.controller.reading else self.controller.message or default)
         self.buttons['connect'].setText('Reconnect read-only' if saved else 'Connect read-only')
         for key, button in self.buttons.items():

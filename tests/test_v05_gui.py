@@ -88,7 +88,9 @@ def test_resource_validation(window,monkeypatch):
     warning=Mock(); monkeypatch.setattr(QMessageBox,'warning',warning); d=ResourceDialog(window); d.name.setText('Website'); d.target.setText('invalid'); d.save(); warning.assert_called_once(); assert d.result_data is None; d.target.setText('https://example.com'); d.save(); assert d.result_data['target']=='https://example.com'
 
 
-def test_otj_wizard_validation_and_back(window,monkeypatch):
+def test_otj_wizard_validation_and_back(window,monkeypatch,example_timetable):
+    window.store.data.pop('otj_start_mode')
+    window.store.data['otj_semesters'] = {'Semester B': example_timetable}
     d=OTJDialog(window,window.store); warning=Mock(); monkeypatch.setattr(QMessageBox,'warning',warning); d.day.setDate(QDate.currentDate().addDays(-7)); d.mode.setCurrentText('Semester B'); assert d.stage==0; d.go_forward(); assert d.stage==1 and len(d.sessions)==4; d.go_forward(); assert d.stage==1; warning.assert_called_once()
     for s in d.sessions: s.impact.setPlainText('Actual qualifying learning')
     d.sessions[3].setChecked(False); d.go_forward(); assert d.stage==2 and '4h 30m' in d.review_text.toPlainText(); d.go_back(); assert d.stage==1 and d.sessions[0].impact.toPlainText()=='Actual qualifying learning'; d.go_forward(); d.go_forward(); assert d.stage==3 and d.progress.maximum()==3 and d.process is None

@@ -13,7 +13,7 @@ Historical choices and rationale, with implementation status. Dates are approxim
 | D07 | Karaoke links, not external media integration | Song + artist, YouTube karaoke and Google lyrics, no quoted queries. Implemented. |
 | D08 | Visible OneAdvanced browser and manual submit | Owner wants autofill, not automated submissions. Existing portal session persisted locally; explicit fill/review, only genuine learning. Implemented, protected. |
 | D09 | Exact working drawer detection | Old query-dependent `page.url` guard failed despite open form. Use visible drawer and live `location.href`, process pending events; verified by owner's “IT WORKS!!!!!”. Don't regress. |
-| D10 | Semester A/B presets, C unconfigured | Reflect actual known timetable, not assumed future semester; owner can manage overrides. Implemented. |
+| D10 | User-managed semester timetables | New profiles start with empty timetables. Existing profiles keep saved overrides and legacy Semester A presets. Implemented. |
 | D11 | Defer advanced OTJ | Repeated troubleshooting exhausted owner. Prioritise notes, Workspace links, grouped websites and fast calendar. Advanced bulk dates now V0.13. |
 | D12 | Remove initial OTJ confirmation checkbox | User explicitly said not needed; retain session selection, validation and manual submission. Implemented V0.4. Subsequent per-entry review confirmation remains for safety. |
 | D13 | Four themes, better type | Old UI too dark and font disliked. Soft Dark default, Clean Light, Sage, Midnight Blue; central tokens. Implemented V0.4. |

@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased — Global search and release privacy
+
+- Global search suggests pages, tools, shortcuts, notes and workspaces as you type. Exact and prefix matches rank ahead of partial and fuzzy matches, and existing shortcut and workspace filters remain available.
+- The top result is highlighted automatically. Use Up and Down to select a result, Enter to open it, Tab to accept the inline preview, and Escape to dismiss suggestions.
+- The Windows suite passed 234 tests with no skips. Eleven search GUI regressions also passed under native Windows Qt. The search layout was checked at minimum width in all four themes, and Enter opened Calculator from a temporary profile.
+
+- Removed workstation-specific documentation and the legacy live OTJ diagnostic. Semester B now reads saved local timetables without a bundled course-specific fallback.
+- Expanded ignore rules and added a read-only release check for sensitive paths and credential patterns in the working tree or Git index.
+- The updated Windows suite passed 221 tests with no skips using temporary app data. The working-tree release check passed.
+
+## V0.7.2 — Changed-file details and first-run setup
+
+- Select a repository in Developer to see its changed paths, staged and unstaged changes, untracked files and merge conflicts. Detected renames show both paths and count as one change.
+- The changed-file list and count refresh together from the same local Git status snapshot. The view shows distinct messages for clean and unreadable repositories.
+- New profiles start with generic shortcuts, no projects folder and an empty OTJ timetable in Single entry mode. Saved shortcuts, chosen folders and existing OTJ defaults and presets carry forward.
+- Added Windows setup and launch scripts. Calendar and Sheets show the expected credential file and setup instructions when a key is missing.
+- The first-run update passed 210 tests with no skips in a fresh Windows virtual environment. Both batch scripts ran from a path with spaces. A native Windows smoke test started with empty app data and checked the new defaults, note persistence and missing-credential messages. Google and OneAdvanced checks used test fixtures.
+- The Windows suite passed 206 tests with no skips. The Developer page was checked in native Windows Qt with temporary repositories and settings, including minimum-width layout and keyboard scrolling across all four themes. Owner acceptance is pending.
+
 ## V0.7.1 — Git dashboard
 
 Developer scans a chosen local projects folder on a worker thread. Select a repository to see its branch, changed-file count, latest commit and locally recorded upstream comparison. Launch actions reuse the existing VS Code and browser helpers. Repository tests use temporary working trees.
@@ -29,13 +48,13 @@ Timed events can trigger an alert at each selected lead time, including the star
 
 ## V0.6.4 — Calendar and optional Home agenda
 
-- Klara accepted the staged event popup. Added a primary Calendar page, date picker, event links, selected-date creation and a compact Your day widget. The Home widget is off by default.
+- The owner accepted the staged event popup. Added a primary Calendar page, date picker, event links, selected-date creation and a compact Your day widget. The Home widget is off by default.
 - Added an in-memory agenda with a five-minute freshness window and last-known display after refresh failure. The first settings save backs up the pre-agenda file beside settings.json.
 - 164 Windows tests passed without skips, including 20 new agenda checks. Six agenda GUI cases also passed on native Windows with synthetic data. Sage layouts inspected at 760×500 and 1120×720. No live Google data accessed.
 
 ## V0.6.3 follow-up — staged event entry
 
-- Klara confirmed live creation with the original form. New event now separates preset and name, timing with optional details, and review. Back preserves the draft. Settings keeps the existing preset editor.
+- The owner confirmed live creation with the original form. New event now separates preset and name, timing with optional details, and review. Back preserves the draft. Settings keeps the existing preset editor.
 - 144 Windows tests passed with no skips. Seven event GUI tests also passed on native Windows. Inspected the Sage flow with sample data. No live writes during this follow-up.
 
 ## V0.6.3 — 12 Dec 2026 — quick events
@@ -46,7 +65,7 @@ Timed events can trigger an alert at each selected lead time, including the star
 
 ## V0.6.2 — 12 Dec 2026 — Calendar read access
 
-- Klara confirmed live sign-in and successful Check access after restarting the app. Live token renewal after expiry and local disconnect remain unverified.
+- The owner confirmed live sign-in and successful Check access after restarting the app. Live token renewal after expiry and local disconnect remain unverified.
 
 - Added optional Settings controls for desktop OAuth, read-only primary calendar checks, on-demand renewal and local disconnect. Windows DPAPI protects saved tokens. No settings migration.
 - Declared Google auth, OAuth and requests dependencies already installed in the Windows environment. Added ignore rules for local credential files.

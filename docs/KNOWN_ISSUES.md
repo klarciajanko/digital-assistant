@@ -16,7 +16,7 @@ Old URL-query drawer guard fixed after repeated failures. Preserve protected sou
 
 ## KI-04 — Calendar verification and limits
 
-Klara verified live sign-in and read access after restarting V0.6.2. Klara also confirmed event creation and accepted the staged popup. Her agenda screenshots showed events blending together. Klara accepted the revised layout and month picker. A restart can reuse a valid access token. Renewal after expiry and [local disconnect](CALENDAR_SETUP.md) remain unverified with a live account.
+The owner verified live sign-in and read access after restarting V0.6.2, confirmed event creation, and accepted the staged popup, revised agenda layout and month picker. A restart can reuse a valid access token. Renewal after expiry and [local disconnect](CALENDAR_SETUP.md) remain unverified with a live account.
 
 The agenda reads the primary calendar only. The app keeps a previous result in memory if refresh fails. Closing the app clears the cache. Repeat insert checks use the event name and start time. They cannot detect every duplicate, especially events created elsewhere. Check Google Calendar before retrying an uncertain save. Google event reminders are available. V0.6.5 can request Windows notifications while open. Windows reported message support during native testing. Actual banner delivery, Do not disturb behaviour and live scheduling still require owner verification. Stale schedules pause reminders. See [test steps](CALENDAR_SETUP.md#v065--desktop-reminders).
 

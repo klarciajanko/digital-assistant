@@ -6,11 +6,11 @@ Use ROADMAP.md for approved checkpoints and FEATURE_BACKLOG.md for postponed/rej
 
 The original handover was based on the owner's flattened source ZIP. The current Windows verification is recorded below.
 
-## Current working tree · V0.7.1
+## Current working tree · V0.7.2
 
-The read-only Git overview passed automated and native Windows checks with temporary repositories and settings. Remaining owner checks are scanning the preferred projects folder and opening a repository in VS Code and the browser. V0.7.2 covers changed-file details. The Calendar verification record follows.
+The read-only Git overview and changed-file details passed automated and native Windows checks with temporary repositories and settings. Remaining owner checks are scanning the preferred projects folder, reviewing the changed-file list and opening a repository in VS Code and the browser. The Calendar verification record follows.
 
-Start with the [feature guide](../README.md) and [known issues](KNOWN_ISSUES.md). Klara confirmed live Calendar sign-in, reading after restart and event creation. She accepted the staged popup. Her V0.6.4 feedback led to clearer event rows and a shared month picker. Klara accepted the revised agenda. The V0.6.5 Windows run passed 197 tests. Calendar reads and writes in the automated suite use dummy data.
+Start with the [feature guide](../README.md) and [known issues](KNOWN_ISSUES.md). The owner confirmed live Calendar sign-in, reading after restart and event creation, and accepted the staged popup and revised agenda. Feedback from V0.6.4 led to clearer event rows and a shared month picker. The V0.6.5 Windows run passed 197 tests. Calendar reads and writes in the automated suite use dummy data.
 
 Native Windows reported tray message support. Automated tests mocked notification calls. Preserve local and untracked changes.
 
@@ -18,9 +18,9 @@ Native Windows reported tray message support. Automated tests mocked notificatio
 
 The sections below describe earlier checkpoints. Use the current working tree and roadmap for implementation status.
 
-**V0.6.2 update (12 Dec 2026)** — KI-01 follow-up and optional Calendar read access implemented locally. 122 Windows tests passed. Klara confirmed live sign-in and successful Check access after restart. Live renewal after expiry and disconnect remain unverified. No event writes. The V0.6.1 handover below is historical.
+**V0.6.2 update (12 Dec 2026)** — KI-01 follow-up and optional Calendar read access implemented locally. 122 Windows tests passed. The owner confirmed live sign-in and successful Check access after restart. Live renewal after expiry and disconnect remain unverified. The V0.6.1 handover below is historical.
 
-**As of:** 12 December 2026. **Project:** Digital Assistant, V0.6.1. **Owner:** Klara. **Goal:** transfer ongoing development from ChatGPT conversation/ZIP patches to OpenAI Codex in VS Code, with no application source changes in this handover.
+**As of:** 12 December 2026. **Project:** Digital Assistant, V0.6.1. **Goal:** transfer ongoing development from ZIP patches to the repository.
 
 ## V0.6.1 state
 
@@ -43,10 +43,9 @@ For next milestone after acceptance:
 
 ## Local environment / commands
 
-Known project path `C:\Personal-projects\digital-assistant`, personal Windows laptop, VS Code PowerShell. Historical GitHub repo `klarciajanko/digital-assistant` (verify actual remote with `git remote -v`; do not assume access or make pushes). Current environment is `.venv`; use direct Python executable instead of activating PowerShell script (execution policy previously caused problems in other projects). No need for new venv if working.
+Open PowerShell in the repository root. Use the Python executable in `.venv` directly to avoid needing PowerShell script activation.
 
 ```powershell
-cd C:\Personal-projects\digital-assistant
 git status
 git log -1 --oneline
 .\.venv\Scripts\python.exe --version

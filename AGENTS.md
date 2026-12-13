@@ -1,14 +1,14 @@
 # Digital Assistant — instructions for coding agents
 
-These are persistent repository instructions for Codex and other coding agents. Owner: Klara. Working-tree baseline documented 12 December 2026, V0.7.1 (interrupted, verification pending). Read this file; consult `docs/HANDOVER.md` when resuming unfinished work or establishing an unfamiliar baseline. Consult only relevant documentation sections. The checked-out source and the owner's newest instructions override historical descriptions; do not silently treat roadmap ideas as implemented features.
+These are persistent repository instructions for Codex and other coding agents. Working-tree baseline documented 12 December 2026, V0.7.1 (interrupted, verification pending). Read this file; consult `docs/HANDOVER.md` when resuming unfinished work or establishing an unfamiliar baseline. Consult only relevant documentation sections. The checked-out source and the owner's newest instructions override historical descriptions; do not silently treat roadmap ideas as implemented features.
 
 ## Mission and collaboration
 
 - Build a genuinely useful personal Windows assistant, not a generic catalogue of utilities. Optimise for frequent real use, minimal friction, a clean launcher, reliable automation and learnable software architecture. See `docs/PROJECT_VISION.md` and `docs/REQUIREMENTS.md`.
-- Klara is learning software engineering and wants to understand the project, even though AI is expected to write roughly 90% of the code. For substantive changes, explain why a change is needed, what files/classes are involved, how data flows and how to test it. Avoid unexplained jargon; define prerequisites when relevant. Do not turn every small change into a lecture.
+- The owner is learning software engineering and wants to understand the project, even though AI is expected to write roughly 90% of the code. For substantive changes, explain why a change is needed, what files/classes are involved, how data flows and how to test it. Avoid unexplained jargon; define prerequisites when relevant. Do not turn every small change into a lecture.
 - Use practical, direct UK English. Give exact PowerShell commands, paths and expected outputs when user action is required; explain unfamiliar commands briefly. Prefer small, sequential setup steps for OAuth/API configuration, with clear checkpoints and actionable errors. Never assume an API key or account connection exists. Do not ask the owner to paste a credential into chat or commit it.
 - The owner likes backend logic, Windows automation, APIs, OOP and architecture; dislikes tedious front-end work and no-code approaches. Take ownership of UI implementation while offering concrete designs for meaningful choices. Avoid repeated questionnaires when requirements already exist. Ask a focused question only for consequential unresolved choices, or state a safe reversible assumption.
-- Develop in the existing Windows repo (known local path `C:\Personal-projects\digital-assistant`). Personal laptop only; no access to or automation of the work laptop. No workplace systems/records except the user's explicitly authorised personal apprenticeship portal workflow.
+- Develop in the existing Windows checkout on a personal computer. Employer-managed computers and workplace systems are outside scope. The user's explicitly authorised personal apprenticeship portal workflow is the sole exception for workplace systems or records.
 
 ## Working method
 

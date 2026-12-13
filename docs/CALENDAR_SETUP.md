@@ -38,8 +38,7 @@ Test-Path -LiteralPath (Join-Path $folder 'calendar-client.json')
 ## 4. Verify access
 
 ```powershell
-Set-Location C:\Personal-projects\digital-assistant
-.\.venv\Scripts\python.exe main.py
+& '.\Launch DA.bat'
 ```
 
 1. Choose **Settings → Google Calendar → Connect read-only**. Select your personal test account in the browser. Check the app name and requested read permission before consenting. Decline if unexpected. Closing the tab without responding leaves the app waiting for up to two minutes.

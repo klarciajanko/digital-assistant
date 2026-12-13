@@ -8,12 +8,7 @@ from .workspaces import validate_workspace, duplicate_workspace, moved
 
 DEFAULTS = [
     ('GitHub','Development','Website','https://github.com/','GH'),
-    ('QMplus','University','Website','https://qmplus.qmul.ac.uk/','QM'),
-    ('National Rail','Transport','Website','https://www.nationalrail.co.uk/','TR'),
-    ('Personal projects','Development','Folder',r'C:\Personal-projects','PJ'),
     ('Calendar','Everyday','Website','https://calendar.google.com/','CA'),
-    ('Theatre tickets','Entertainment','Website','https://officiallondontheatre.com/','TH'),
-    ('Downloads','Everyday','Folder',str(Path.home() / 'Downloads'),'DL'),
 ]
 
 def new_shortcut(name, category, kind, target, icon='', favourite=False):
@@ -23,7 +18,6 @@ class Store:
     def __init__(self, path=None):
         self.path = Path(path) if path else Path(os.getenv('LOCALAPPDATA') or Path.home()/'.local/share')/'DigitalAssistant'/'settings.json'
         self._backup_agenda = False
-        self.data = {'shortcuts':[new_shortcut(*s, favourite=i<5) for i,s in enumerate(DEFAULTS)], 'recent':[]}
         if self.path.exists():
             loaded=json.loads(self.path.read_text(encoding='utf-8'))
             if not isinstance(loaded,dict) or not isinstance(loaded.get('shortcuts'),list) or not isinstance(loaded.get('recent'),list):
@@ -32,6 +26,13 @@ class Store:
             if any(not isinstance(s,dict) or not required.issubset(s) for s in loaded['shortcuts']):
                 raise ValueError('Invalid shortcut configuration.')
             self.data=loaded
+        else:
+            self.data = {
+                'shortcuts': [new_shortcut(*s, favourite=True) for s in DEFAULTS],
+                'recent': [],
+                'otj_start_mode': 'Single entry',
+                'otj_semesters': {'Semester A': [], 'Semester B': [], 'Semester C': []},
+            }
         # Additive migration: retain existing shortcuts, recents, OTJ presets and Sheet settings.
         self.data.setdefault('theme', DEFAULT_THEME)
         if not isinstance(self.data['theme'],str) or self.data['theme'] not in THEMES: self.data['theme']=DEFAULT_THEME

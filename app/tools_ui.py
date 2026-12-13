@@ -1,37 +1,59 @@
-from PySide6.QtCore import QDate
+from PySide6.QtCore import QDate, Qt
 from PySide6.QtWidgets import (QDialog,QFormLayout,QLineEdit,QComboBox,QDialogButtonBox,QDateEdit,QPlainTextEdit,QPushButton,QLabel,QMessageBox,QVBoxLayout,QGridLayout,QApplication)
-from .spreadsheet import connect, categories, append_activity
+from .spreadsheet import SheetError, append_activity, categories, connect, missing_key_message
 from .calculator import calculate
 
 class ActivityDialog(QDialog):
     def __init__(self,parent,store):
         super().__init__(parent); self.store=store; self.ws=None; self.setWindowTitle('Log activity to Google Sheets'); self.resize(480,370)
+        self.key = store.path.parent / 'credentials' / 'google-sheets.json'
         f=QFormLayout(self); f.setContentsMargins(20,20,20,16); f.setSpacing(11); note=QLabel('Connect to your existing Google Sheet. Only columns B–D are updated.'); note.setWordWrap(True); f.addRow(note)
         self.url=QLineEdit(store.data.get('activity_google_url','')); self.url.setPlaceholderText('Paste your Google Sheets URL')
         self.sheet=QLineEdit(store.data.get('activity_google_sheet','Sheet1'))
         self.day=QDateEdit(QDate.currentDate()); self.day.setCalendarPopup(True); self.day.setDisplayFormat('dd/MM/yyyy')
         self.desc=QPlainTextEdit(); self.desc.setPlaceholderText('What did you do?'); self.cat=QComboBox()
-        self.status=QLabel('Not connected'); self.status.setWordWrap(True)
+        self.status=QLabel(); self.status.setWordWrap(True)
+        self.status.setTextFormat(Qt.TextFormat.PlainText)
+        self.status.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         load=QPushButton('Connect / refresh categories'); load.clicked.connect(self.load)
         self.controls=QDialogButtonBox(QDialogButtonBox.StandardButton.Save|QDialogButtonBox.StandardButton.Cancel); self.controls.accepted.connect(self.save); self.controls.rejected.connect(self.reject)
-        self.controls.button(QDialogButtonBox.StandardButton.Save).setEnabled(False)
         for n,w in [('Spreadsheet URL',self.url),('Worksheet',self.sheet),('',load),('',self.status),('Date',self.day),('Thing',self.desc),('Category',self.cat)]: f.addRow(n,w)
         f.addRow(self.controls)
         self.url.textChanged.connect(self.invalidate); self.sheet.textChanged.connect(self.invalidate)
+        self.invalidate()
     def invalidate(self,*args):
-        self.ws=None; self.cat.clear(); self.status.setText('Not connected'); self.controls.button(QDialogButtonBox.StandardButton.Save).setEnabled(False)
+        self.ws=None; self.cat.clear(); self.controls.button(QDialogButtonBox.StandardButton.Save).setEnabled(False)
+        self.status.setText('Not connected' if self.key.is_file() else missing_key_message(self.key))
     def load(self):
-        self.invalidate(); QApplication.setOverrideCursor(__import__('PySide6.QtCore',fromlist=['Qt']).Qt.CursorShape.WaitCursor)
+        self.invalidate(); QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
-            ws=connect(self.url.text(),self.sheet.text()); options=categories(ws); self.ws=ws; self.cat.addItems(options)
-            self.status.setText(f'Connected: {ws.title} · {len(options)} categories'); self.controls.button(QDialogButtonBox.StandardButton.Save).setEnabled(True)
-            self.store.data.update(activity_google_url=self.url.text().strip(),activity_google_sheet=self.sheet.text().strip()); self.store.save()
-        except Exception as e: QMessageBox.warning(self,'Cannot connect',str(e))
-        finally: QApplication.restoreOverrideCursor()
+            ws = connect(self.url.text(), self.sheet.text(), self.key)
+            options = categories(ws)
+        except SheetError as error:
+            self.status.setText(str(error))
+            return
+        except Exception:
+            self.status.setText('Could not connect. Check the internet connection, Sheets API and spreadsheet access.')
+            return
+        finally:
+            QApplication.restoreOverrideCursor()
+        self.ws = ws
+        self.cat.addItems(options)
+        status = f'Connected: {ws.title} · {len(options)} categories'
+        self.controls.button(QDialogButtonBox.StandardButton.Save).setEnabled(True)
+        self.store.data.update(activity_google_url=self.url.text().strip(), activity_google_sheet=self.sheet.text().strip())
+        try:
+            self.store.save()
+        except OSError:
+            status += '. Could not save the sheet details. Check the local settings permissions.'
+        self.status.setText(status)
     def save(self):
         if self.ws is None: return
         try: row=append_activity(self.ws,self.day.date().toString('yyyy-MM-dd'),self.desc.toPlainText(),self.cat.currentText())
-        except Exception as e: QMessageBox.warning(self,'Could not confirm save',str(e)+'\nCheck your Google Sheet before retrying, to avoid duplicate entries.'); return
+        except SheetError as error:
+            QMessageBox.warning(self,'Could not save',str(error)); return
+        except Exception:
+            QMessageBox.warning(self,'Could not confirm save','Check your Google Sheet before retrying, to avoid duplicate entries.'); return
         QMessageBox.information(self,'Activity saved',f'Added to row {row} in {self.ws.title}.'); self.accept()
 
 class CalculatorDialog(QDialog):

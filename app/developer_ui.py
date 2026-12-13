@@ -1,3 +1,4 @@
+from html import escape
 from pathlib import Path
 from threading import Thread
 
@@ -10,6 +11,27 @@ from .git_dashboard import scan
 from .workspaces import launch_resource
 
 
+FILE_STATUSES = {
+    'A': 'Added', 'C': 'Copied', 'D': 'Deleted', 'M': 'Modified',
+    'R': 'Renamed', 'T': 'Type changed',
+}
+CONFLICT_STATUSES = {
+    'DD': 'both deleted', 'AU': 'added by us', 'UD': 'deleted by them',
+    'UA': 'added by them', 'DU': 'deleted by us', 'AA': 'both added',
+    'UU': 'both modified',
+}
+PATH_ESCAPES = str.maketrans({'\\': r'\\', '\n': r'\n', '\r': r'\r', '\t': r'\t'})
+
+
+def file_status_text(status):
+    if status == '??':
+        return 'Untracked'
+    if status in CONFLICT_STATUSES:
+        return f'Conflict: {CONFLICT_STATUSES[status]}'
+    return ' · '.join(f'{area}: {FILE_STATUSES.get(code, "Unknown")}'
+                      for area, code in zip(('Staged', 'Unstaged'), status) if code != '.')
+
+
 class GitDashboard(QObject):
     changed = Signal()
     finished = Signal(object, str)
@@ -18,15 +40,16 @@ class GitDashboard(QObject):
         super().__init__(window)
         self.store = window.store
         saved = self.store.data.get('projects_folder')
-        self.root = Path(saved) if isinstance(saved, str) and Path(saved).is_absolute() else Path(r'C:\Personal-projects')
+        self.root = Path(saved) if isinstance(saved, str) and Path(saved).is_absolute() else None
         self.repos = []
         self.selection = None
         self.busy = False
-        self.message = 'Scan the projects folder to see your repositories.'
+        self.message = ('Choose the folder that contains your Git repositories.' if self.root is None
+                        else 'Scan the projects folder to see your repositories.')
         self.finished.connect(self.complete)
 
     def start(self):
-        if self.busy:
+        if self.busy or self.root is None:
             return
         self.busy = True
         self.message = 'Scanning local repositories…'
@@ -82,17 +105,7 @@ class DeveloperPanel(QFrame):
         bar.addWidget(self.refresh)
         self.folder = self.label(layout)
         self.message = self.label(layout)
-        self.table = QTableWidget(0, 3)
-        self.table.setObjectName('repositories')
-        self.table.setAccessibleName('Git repositories')
-        self.table.setHorizontalHeaderLabels(['Repository', 'Branch', 'Changes'])
-        self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        self.table.setShowGrid(False)
-        self.table.verticalHeader().hide()
-        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-        self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+        self.table = self.make_table('repositories', 'Git repositories', ['Repository', 'Branch', 'Changes'])
         self.table.itemSelectionChanged.connect(self.select)
         layout.addWidget(self.table)
         self.detail = self.label(layout)
@@ -104,8 +117,36 @@ class DeveloperPanel(QFrame):
             button.clicked.connect(lambda checked=False, k=kind: self.launch(k))
             actions.addWidget(button)
         actions.addStretch()
+        self.files_title = QLabel('Changed files')
+        self.files_title.setObjectName('section')
+        layout.addWidget(self.files_title)
+        self.files_message = self.label(layout)
+        self.files = self.make_table('changedFiles', 'Changed files in the selected repository',
+                                     ['Path', 'Status'])
+        layout.addWidget(self.files)
         self.model.changed.connect(self.draw)
         self.draw()
+
+    @staticmethod
+    def make_table(name, accessible_name, columns):
+        table = QTableWidget(0, len(columns))
+        table.setObjectName(name)
+        table.setAccessibleName(accessible_name)
+        table.setHorizontalHeaderLabels(columns)
+        table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        table.setShowGrid(False)
+        table.verticalHeader().hide()
+        header = table.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(len(columns) - 1, QHeaderView.ResizeMode.ResizeToContents)
+        return table
+
+    @staticmethod
+    def size_table(table):
+        table.setFixedHeight(table.horizontalHeader().sizeHint().height()
+                             + min(7, table.rowCount()) * table.verticalHeader().defaultSectionSize() + 4)
 
     def label(self, layout):
         label = QLabel()
@@ -116,7 +157,7 @@ class DeveloperPanel(QFrame):
         return label
 
     def choose_folder(self):
-        folder = QFileDialog.getExistingDirectory(self, 'Choose projects folder', str(self.model.root))
+        folder = QFileDialog.getExistingDirectory(self, 'Choose projects folder', str(self.model.root or Path.home()))
         if folder:
             try:
                 self.model.store.set_projects_folder(folder)
@@ -129,14 +170,14 @@ class DeveloperPanel(QFrame):
 
     def draw(self):
         m = self.model
-        self.folder.setText(str(m.root))
+        self.folder.setText(str(m.root) if m.root is not None else '')
+        self.folder.setVisible(m.root is not None)
         self.message.setText(m.message)
-        self.refresh.setEnabled(not m.busy)
+        self.refresh.setEnabled(m.root is not None and not m.busy)
         self.choose.setEnabled(not m.busy)
         self.table.blockSignals(True)
         self.table.setRowCount(len(m.repos))
-        self.table.setFixedHeight(self.table.horizontalHeader().sizeHint().height()
-                                  + min(7, len(m.repos)) * self.table.verticalHeader().defaultSectionSize() + 4)
+        self.size_table(self.table)
         selected = 0
         for row, repo in enumerate(m.repos):
             if repo.path == m.selection:
@@ -167,6 +208,26 @@ class DeveloperPanel(QFrame):
         self.detail.setVisible(bool(repo))
         self.code.setVisible(bool(repo))
         self.github.setVisible(bool(repo and repo.github))
+        self.show_changed_files(repo)
+
+    def show_changed_files(self, repo):
+        files = repo.changed_files if repo and not repo.error else ()
+        self.files.clearContents()
+        self.files.setRowCount(len(files))
+        for row, change in enumerate(files):
+            path = change.path.translate(PATH_ESCAPES)
+            if change.previous_path:
+                path = f'{change.previous_path.translate(PATH_ESCAPES)} → {path}'
+            item = QTableWidgetItem(path)
+            item.setToolTip(f'<pre>{escape(path)}</pre>')
+            self.files.setItem(row, 0, item)
+            self.files.setItem(row, 1, QTableWidgetItem(file_status_text(change.status)))
+        self.size_table(self.files)
+        self.files_title.setVisible(bool(repo))
+        self.files.setVisible(bool(files))
+        self.files_message.setVisible(bool(repo and not files))
+        if repo and not files:
+            self.files_message.setText('Changed files are unavailable.' if repo.error else 'No changed files.')
 
     def launch(self, kind):
         repo = self.selected_repository()

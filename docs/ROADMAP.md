@@ -23,7 +23,7 @@ L = low (roughly under 3% weekly allowance); M = moderate (roughly 3–10%); H =
 
 1. Confirm V0.7.1 on the owner's preferred projects folder and verify the live launch buttons. Automated and native Windows checks used temporary repositories.
 2. Verify V0.6.5 live reminder, refresh/privacy/duplicate suppression, renewal and disconnect when authorised.
-3. Complete changed-file details and history, then read-only diff.
+3. Confirm changed-file details with the owner. Then implement history and branch information, followed by read-only diff.
 4. Early follow-ups (IDs proposed):
 
 | Checkpoint | Approved feature | Risk | Acceptance direction |
@@ -40,7 +40,7 @@ Keep Git read-only; show local tracking freshness, handle missing Git and non-re
 | Checkpoint | Approved scope | Risk | Status |
 |---|---|---|---|
 | 0.7.1 | Verify existing read-only repository dashboard | L | Tested on Windows. Owner acceptance pending |
-| 0.7.2 | Changed-file details | L | Planned |
+| 0.7.2 | Changed-file details and first-run portability | L | Implemented locally. Owner acceptance pending |
 | 0.7.3 | Commit history and branch information | L | Planned |
 | 0.7.4 | Visual read-only Git diff viewer | M | Planned |
 | 0.7.6 | Project creator with templates | M | Planned |

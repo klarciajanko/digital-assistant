@@ -1,6 +1,6 @@
 import pytest
 from app.calculator import calculate
-from app.spreadsheet import categories, append_activity
+from app.spreadsheet import SheetError, append_activity, categories, connect
 
 class Fake:
     title='Sheet1'; id=1; row_count=100
@@ -20,3 +20,16 @@ def test_invalid():
     assert f.sent is None
 
 def test_calculator(): assert calculate('(12+5)×3')==51
+
+def test_invalid_service_account_error_omits_file_contents(tmp_path, monkeypatch):
+    import gspread
+
+    def invalid_key(*args, **kwargs):
+        raise ValueError('dummy secret')
+
+    key = tmp_path / 'google-sheets.json'
+    key.write_text('{}', encoding='utf-8')
+    monkeypatch.setattr(gspread, 'service_account', invalid_key)
+    with pytest.raises(SheetError, match='Check the JSON file and its permissions') as error:
+        connect('https://docs.google.com/spreadsheets/d/example/edit', 'Sheet1', key)
+    assert 'dummy secret' not in str(error.value)

@@ -89,12 +89,23 @@ def test_all_existing_tool_dialogs_construct(window):
     calculator=CalculatorDialog(window); calculator.expr.setText('(12+5)×3'); calculator.solve(); assert calculator.result.text()=='51'
     karaoke=KaraokeDialog(window); activity=ActivityDialog(window,window.store); otj=OTJDialog(window,window.store)
     assert not hasattr(otj,'confirm')
-    assert len(otj.sessions)==2
-    otj.mode.setCurrentText('Semester B'); assert len(otj.sessions)==4
-    otj.mode.setCurrentText('Semester C'); assert len(otj.sessions)==0
+    assert otj.mode.currentText()=='Single entry' and len(otj.sessions)==1
+    for semester in ('Semester A', 'Semester B', 'Semester C'):
+        otj.mode.setCurrentText(semester)
+        assert not otj.sessions
+        assert 'Manage saved timetable' in otj.mode_hint.text()
     otj.mode.setCurrentText('Single entry'); assert len(otj.sessions)==1
     assert otj.sessions[0].isCheckable() and otj.sessions[0].isChecked()
     for dialog in (calculator,karaoke,activity,otj): dialog.reject()
+
+
+def test_activity_setup_without_credentials(window):
+    dialog = ActivityDialog(window, window.store)
+    assert str(window.store.path.parent / 'credentials' / 'google-sheets.json') in dialog.status.text()
+    dialog.load()
+    assert 'service account as Editor' in dialog.status.text()
+    assert not dialog.controls.button(dialog.controls.StandardButton.Save).isEnabled()
+    assert 'activity_google_url' not in window.store.data
 
 
 def test_otj_can_start_without_confirmation_checkbox(window,monkeypatch):

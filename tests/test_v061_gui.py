@@ -83,6 +83,8 @@ def test_calendar_settings(window, monkeypatch):
     flush()
     panel = w.findChild(CalendarPanel)
     assert panel.isVisible() and not panel.buttons['check'].isEnabled()
+    assert str(w.calendar.service.client) in panel.status.text()
+    assert 'Desktop app OAuth client' in panel.status.text()
     panel.buttons['connect'].click()
     assert 'calendar-client.json' in panel.status.text()
     client = w.calendar.service.client

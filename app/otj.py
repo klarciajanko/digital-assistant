@@ -4,15 +4,8 @@ from datetime import date, datetime, timedelta
 ACTIVITIES = ('Virtual Training Session','Trainer or assessor led training','Electronic or distance learning, or self-study','Coaching or mentoring','Guided learning with no trainer/assessor present','Gaining technical experience by doing my job','Review/feedback/support','Other','Furloughed','Traditional face-to-face session')
 DEFAULT_PRESETS = [dict(name='University morning', start='09:30', hours=3, minutes=0, activity=ACTIVITIES[-1]), dict(name='University afternoon', start='14:00', hours=3, minutes=0, activity=ACTIVITIES[-1])]
 
-SEM_B = [dict(name=name,start=start,hours=1,minutes=minutes,activity=ACTIVITIES[-1]) for name,start,minutes in [
-    ('IOT4000U Software Engineering Tools, Techniques, and Practice — Lecture','10:00',30),
-    ('IOT4000U Software Engineering Tools, Techniques, and Practice — Lab','11:30',30),
-    ('IOT453U Quality Driven Development — Lecture','14:00',30),
-    ('IOT4000U Software Engineering Tools, Techniques, and Practice — Lab','15:30',0),
-]]
-
 def semester_presets(data):
-    return {'Semester A':data.get('otj_presets',DEFAULT_PRESETS), 'Semester B':SEM_B, 'Semester C':[], **data.get('otj_semesters',{})}
+    return {'Semester A':data.get('otj_presets',DEFAULT_PRESETS), 'Semester B':[], 'Semester C':[], **data.get('otj_semesters',{})}
 
 def validate(entry, now=None):
     now = now or datetime.now()

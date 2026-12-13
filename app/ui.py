@@ -1,4 +1,5 @@
 from datetime import datetime
+from functools import partial
 from PySide6.QtCore import Qt,QSize
 from PySide6.QtWidgets import QStyle
 from PySide6.QtWidgets import (QMainWindow,QWidget,QFrame,QVBoxLayout,QHBoxLayout,QGridLayout,QLabel,QPushButton,QLineEdit,QComboBox,QCheckBox,QDialog,QFormLayout,QDialogButtonBox,QFileDialog,QMessageBox,QScrollArea,QButtonGroup,QApplication)
@@ -20,6 +21,8 @@ from .workspace_ui import WorkspaceDialog
 from .group_ui import GroupDialog,LaunchDialog
 from .icons import icon as themed_icon,pixmap as themed_pixmap,app_pixmap
 from .dashboard import HOME_SECTIONS, launcher_columns, shortcut_colour
+from .search import SearchResult
+from .search_ui import SearchField
 
 TOOL_CATEGORIES={"Personal":("event","notes","workspace","calculator","karaoke"),"Development":("activity","otj"),"System":()}
 
@@ -102,12 +105,15 @@ class MainWindow(QMainWindow):
         self.nav=QButtonGroup(self); self.nav.setExclusive(True)
         for name in ('Home','Calendar','Workspaces','Shortcuts','Tools','Developer','Settings'):
             b=button(name,lambda checked=False,n=name:self.navigate(n),'nav'); b.setProperty('page',name); b.setAccessibleName(name); b.setToolTip(name); b.setIconSize(QSize(21,21)); b.setCheckable(True); self.nav.addButton(b); side.addWidget(b); b.setChecked(name=='Home')
-        side.addStretch(); self.version=label('LOCAL · V0.7.1','muted'); side.addWidget(self.version); outer.addWidget(self.sidebar)
+        side.addStretch(); self.version=label('LOCAL · V0.7.2','muted'); side.addWidget(self.version); outer.addWidget(self.sidebar)
         main=QWidget(); mainlayout=QVBoxLayout(main); mainlayout.setContentsMargins(28,22,28,12); mainlayout.setSpacing(10); outer.addWidget(main,1)
         self.date_line=label('','dateLine'); mainlayout.addWidget(self.date_line)
         header=QHBoxLayout(); self.heading=label('Good evening!','hero'); header.addWidget(self.heading,1); self.manage_button=button('Manage',self.toggle_manage,'link'); self.manage_button.setCheckable(True); header.addWidget(self.manage_button); self.new_button=button('+ New shortcut',self.add_current,'primary'); header.addWidget(self.new_button); mainlayout.addLayout(header)
         self.subtitle=label('Your personal shortcuts, all in one place.','muted'); mainlayout.addWidget(self.subtitle)
-        self.search=QLineEdit(); self.search.setObjectName('globalSearch'); self.search.setPlaceholderText('Search shortcuts by name, category or type…'); self.search.textChanged.connect(self.render); mainlayout.addWidget(self.search)
+        self.search = SearchField(self.search_candidates, main)
+        self.search.textChanged.connect(self.update_search_filter)
+        mainlayout.addWidget(self.search)
+        mainlayout.addWidget(self.search.suggestions)
         scroll=QScrollArea(); scroll.setWidgetResizable(True); self.content=QWidget(); self.body=QVBoxLayout(self.content); self.body.setContentsMargins(0,10,8,12); self.body.setSpacing(16); scroll.setWidget(self.content); mainlayout.addWidget(scroll,1)
         self.status=label('Ready','muted'); mainlayout.addWidget(self.status); self.update_sidebar(); self.render()
     def closeEvent(self, event):
@@ -140,12 +146,31 @@ class MainWindow(QMainWindow):
             if item.widget():
                 item.widget().hide(); item.widget().deleteLater()
             elif item.layout(): self.clear(item.layout())
+
+    def search_candidates(self):
+        for nav_button in self.nav.buttons():
+            page = nav_button.property('page')
+            yield SearchResult(page, 'Page', partial(self.navigate, page))
+        for ident, (name, description, _) in TOOLS.items():
+            yield SearchResult(name, 'Tool', partial(self.open_tool, ident), description)
+        for shortcut in self.store.data['shortcuts']:
+            details = f'{shortcut["category"]} {shortcut["kind"]}'
+            yield SearchResult(shortcut['name'], 'Shortcut', partial(self.run, shortcut), details)
+        for workspace in self.store.data['workspaces']:
+            details = ' '.join(resource['name'] for resource in workspace['resources'])
+            yield SearchResult(workspace['name'], 'Workspace', partial(self.launch_workspace, workspace), details)
+        for note in self.store.data['notes']:
+            yield SearchResult(display_title(note), 'Note', partial(self.open_note, note['id']), note['body'])
+
+    def update_search_filter(self):
+        if self.page in ('Home', 'Shortcuts', 'Workspaces'):
+            self.render()
+
     def render(self,*_):
         self.clear(self.body); q=self.search.text().strip().lower(); all_items=self.store.data['shortcuts']; items=[s for s in all_items if q in ' '.join(str(s[k]) for k in ('name','category','kind')).lower() and (not self.category or s['category']==self.category)]
         hour=datetime.now().hour; self.heading.setText(('Good morning!' if hour<12 else 'Good afternoon!' if hour<18 else 'Good evening!') if self.page=='Home' else self.page)
         self.date_line.setText(datetime.now().strftime('%A, %d %B').replace(', 0',', ')); self.date_line.setVisible(self.page=='Home')
-        self.search.setVisible(self.page in ('Home','Shortcuts','Workspaces')); self.new_button.setVisible(self.page in ('Home','Shortcuts','Workspaces')); self.new_button.setText('+ New workspace' if self.page=='Workspaces' else '+ New shortcut'); self.manage_button.setVisible(self.page in ('Home','Shortcuts','Workspaces')); self.manage_button.setText('Done' if self.managing else 'Manage'); self.manage_button.setToolTip('Show or hide pin and edit controls')
-        self.search.setPlaceholderText({'Home':'Search shortcuts, tools, notes and workspaces…','Workspaces':'Search workspaces…'}.get(self.page,'Search shortcuts by name, category or type…'))
+        self.new_button.setVisible(self.page in ('Home','Shortcuts','Workspaces')); self.new_button.setText('+ New workspace' if self.page=='Workspaces' else '+ New shortcut'); self.manage_button.setVisible(self.page in ('Home','Shortcuts','Workspaces')); self.manage_button.setText('Done' if self.managing else 'Manage'); self.manage_button.setToolTip('Show or hide pin and edit controls')
         self.subtitle.setText({'Home':'Your personal launchpad.','Developer':'Git status across your local projects.','Calendar':'Primary Google Calendar · UK time','Shortcuts':'Open and organise your saved shortcuts.','Tools':'Launch a tool or pin it to your homepage.','Settings':'Personalise your assistant.','Workspaces':'Open a collection of resources together.'}[self.page])
         self.subtitle.setVisible(self.page!='Home')
         if self.page=='Developer':

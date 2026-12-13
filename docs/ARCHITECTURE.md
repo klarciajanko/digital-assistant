@@ -1,4 +1,4 @@
-# Architecture — V0.7.1
+# Architecture — V0.7.2
 
 This describes the Windows working tree. See [Handover](HANDOVER.md) for the earlier archive baseline.
 
@@ -28,6 +28,7 @@ main.py → Store / theme → MainWindow (app/ui.py)
 |---|---|
 | `main.py` | QApplication and startup, settings save, theme and MainWindow |
 | `app/ui.py` | MainWindow navigation/render/search, ShortcutDialog, ShortcutTile keyboard/mouse, launcher tile/grid, manage pins/menus, Home sections, tools routing, sidebar persistence |
+| `app/search.py`, `app/search_ui.py` | Pure ranking and prefix completion, Qt suggestion list and inline preview |
 | `app/storage.py` | Store, defaults/new_shortcut, validation, migration, JSON persistence, settings/notes/workspace operations |
 | `app/actions.py` | BaseAction, WebsiteAction, FolderAction, ApplicationAction, ACTIONS, launch |
 | `app/dashboard.py` | HOME_SECTIONS, default preferences, APP_COLOURS/SHORTCUT_COLOURS, launcher_columns, shortcut_colour |
@@ -79,9 +80,9 @@ Calendar credentials live under the app’s local `credentials` folder. Saved to
 
 ## UI/data flow
 
-`MainWindow` renders contents into scroll area using page and current search. `navigate` clears search/category and Manage state; `render` rebuilds widgets, not a virtualised model. Home search matches all tools/notes/workspaces/shortcuts irrespective of visibility. `launcher_tile` creates vertical Qt layout icon/title plus optional controls in Manage or Tools; `launcher_grid` responsive column calculation, `resizeEvent` rerenders when width bucket changes. Use `ShortcutTile` accessible name, mouse release and Enter/Space. Grouped widget surfaces for notes/workspaces. Tool factories in `open_tool` open modal QDialogs; Home empty search notes route to `QuickNoteDialog`, manager via Tools/search/pinned notes. New features should avoid concentrating business logic in MainWindow. Qt events may be deferred; test after event processing.
+`MainWindow` renders contents into the scroll area using the current page and the search filter on Home, Shortcuts and Workspaces. `navigate` clears search/category and Manage state; `render` rebuilds widgets, not a virtualised model. On every page, `SearchField` ranks candidates supplied by `MainWindow` irrespective of Home visibility and invokes the existing open action for the selected result. The inline suffix is painted separately and inserted by Tab. `launcher_tile` creates vertical Qt layout icon/title plus optional controls in Manage or Tools; `launcher_grid` responsive column calculation, `resizeEvent` rerenders when width bucket changes. Use `ShortcutTile` accessible name, mouse release and Enter/Space. Grouped widget surfaces for notes/workspaces. Tool factories in `open_tool` open modal QDialogs; Home empty search notes route to `QuickNoteDialog`, manager via Tools/search/pinned notes. New features should avoid concentrating business logic in MainWindow. Qt events may be deferred; test after event processing.
 
-The Developer panel sends scan requests to `GitDashboard`, which runs discovery and Git commands on a worker thread. A Qt signal returns repository snapshots to the panel. Ahead and behind counts come from local refs. Selected rows supply launch targets to the shared workspace launcher.
+The Developer panel sends scan requests to `GitDashboard`, which runs discovery and Git commands on a worker thread. `git_dashboard.py` reads the NUL-delimited porcelain status into one snapshot with branch metadata and changed-file records. A Qt signal returns the snapshots to the panel. Each repository’s count comes from its changed-file records, and selecting a row displays those records immediately. Ahead and behind counts come from local refs. Selected rows supply launch targets to the shared workspace launcher.
 
 ## Launch and external write contracts
 

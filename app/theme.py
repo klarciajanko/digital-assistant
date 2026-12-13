@@ -46,8 +46,8 @@ QLabel#launcherTitle { font-size: 13px; font-weight: 500; }
 QLabel#dateLine { color: @muted; font-size: 13px; }
 QLabel#agendaTitle { font-weight: 600; font-size: 15px; }
 QLabel#agendaMeta { color: @muted; font-size: 13px; }
-QTableWidget#repositories { background: @card; border: none; selection-background-color: @select; selection-color: @onselect; }
-QTableWidget#repositories QHeaderView::section { background: @card; color: @muted; border: none; border-bottom: 1px solid @border; padding: 4px; }
+QTableWidget#repositories, QTableWidget#changedFiles { background: @card; border: none; selection-background-color: @select; selection-color: @onselect; }
+QTableWidget#repositories QHeaderView::section, QTableWidget#changedFiles QHeaderView::section { background: @card; color: @muted; border: none; border-bottom: 1px solid @border; padding: 4px; }
 QFrame#agendaRule { background: @border; border: none; }
 QFrame#agendaMark { background: @accent; border-radius: 2px; }
 QFrame#agendaBadge { background: @select; border-radius: 9px; }
@@ -70,6 +70,8 @@ QLineEdit:focus, QComboBox:focus, QPlainTextEdit:focus, QDateEdit:focus, QTimeEd
 QComboBox QAbstractItemView, QAbstractItemView { background: @field; color: @fg; selection-background-color: @select; selection-color: @onselect; }
 QListWidget::item { padding: 8px; border-radius: 4px; }
 QListWidget::item:selected { background: @select; color: @onselect; }
+QListWidget#searchSuggestions { border-radius: 12px; padding: 3px; outline: none; }
+QListWidget#searchSuggestions::item { padding: 4px 8px; }
 QGroupBox { border: 1px solid @border; border-radius: 8px; margin-top: 12px; padding-top: 12px; }
 QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; }
 QScrollArea { border: none; background: transparent; }

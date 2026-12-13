@@ -5,7 +5,7 @@ from unittest.mock import Mock
 import pytest
 from app.storage import Store
 from app.workspaces import (new_workspace,new_resource,duplicate_workspace,moved,validate_workspace,validate_target,launch_resource,launch_selected,vscode_executable)
-from app.otj import SEM_B,ACTIVITIES
+from app.otj import ACTIVITIES
 from app.otj_review import review_text
 
 
@@ -107,14 +107,14 @@ def test_vscode_discovery_standard_install(tmp_path,monkeypatch):
     with pytest.raises(RuntimeError): vscode_executable()
 
 
-def test_otj_review_preserves_entries_and_totals():
-    entries=[dict(s,date='2026-11-30',impact='Actual learning '+str(i)) for i,s in enumerate(SEM_B)]; original=deepcopy(entries); text=review_text(entries,datetime(2026,12,11)); assert '4 entries  |  5h 30m' in text and '30/11/2026' in text; assert all(e['name'] in text and e['impact'] in text and e['activity'] in text for e in entries); assert entries==original
+def test_otj_review_preserves_entries_and_totals(example_timetable):
+    entries=[dict(s,date='2026-11-30',impact='Actual learning '+str(i)) for i,s in enumerate(example_timetable)]; original=deepcopy(entries); text=review_text(entries,datetime(2026,12,11)); assert '4 entries  |  5h 30m' in text and '30/11/2026' in text; assert all(e['name'] in text and e['impact'] in text and e['activity'] in text for e in entries); assert entries==original
     assert '1 entry  |  1h 30m' in review_text(entries[:1],datetime(2026,12,11))
 
 
 @pytest.mark.parametrize('issue',['blank','future','overlap','none'])
-def test_otj_review_rejects_invalid_entries(issue):
-    e=dict(SEM_B[0],date='2026-11-30',impact='Actual learning'); entries=[e]
+def test_otj_review_rejects_invalid_entries(issue, example_timetable):
+    e=dict(example_timetable[0],date='2026-11-30',impact='Actual learning'); entries=[e]
     if issue=='blank': e['impact']=''
     elif issue=='future': e['date']='2026-12-31'
     elif issue=='overlap': entries.append(dict(e))

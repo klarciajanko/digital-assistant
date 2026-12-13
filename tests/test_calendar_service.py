@@ -72,7 +72,7 @@ def test_explicit_upgrade(service):
 
 def test_missing_and_wrong_client(service):
     service.client.unlink()
-    for value in (None, '{"type":"service_account"}', 'bad json'):
+    for value in (None, json.dumps({'type': 'service_account'}), 'bad json'):
         if value:
             service.client.write_text(value)
         with pytest.raises(CalendarError, match='Desktop app'):

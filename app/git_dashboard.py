@@ -7,15 +7,26 @@ import shutil
 import subprocess
 
 
+@dataclass(frozen=True)
+class ChangedFile:
+    path: str
+    status: str
+    previous_path: str = ''
+
+
 @dataclass
 class Repository:
     path: Path
     branch: str = ''
-    changes: int = 0
     tracking: str = 'No upstream'
     commit: str = ''
     github: str = ''
     error: str = ''
+    changed_files: tuple[ChangedFile, ...] = ()
+
+    @property
+    def changes(self):
+        return len(self.changed_files)
 
 
 def github_url(remote):
@@ -27,6 +38,29 @@ def github_url(remote):
     if not project or any(part in ('.', '..') for part in (owner, project)):
         return ''
     return f'https://github.com/{owner}/{project}'
+
+
+def parse_status(status):
+    headers, files = {}, []
+    records = iter(status.removesuffix('\0').split('\0'))
+    for record in records:
+        kind = record[:1]
+        if kind == '#':
+            key, _, value = record[2:].partition(' ')
+            headers[key] = value
+        elif kind == '1':
+            fields = record.split(' ', 8)
+            files.append(ChangedFile(fields[8], fields[1]))
+        elif kind == '2':
+            fields = record.split(' ', 9)
+            # Porcelain v2 -z puts the original path in the next record.
+            files.append(ChangedFile(fields[9], fields[1], next(records, '')))
+        elif kind == 'u':
+            fields = record.split(' ', 10)
+            files.append(ChangedFile(fields[10], fields[1]))
+        elif kind == '?':
+            files.append(ChangedFile(record[2:], '??'))
+    return headers, tuple(files)
 
 
 def inspect_repo(path, git):
@@ -46,15 +80,9 @@ def inspect_repo(path, git):
         # A damaged .git directory can otherwise fall back to an enclosing repository.
         if read('rev-parse', '--show-prefix').rstrip('\r\n'):
             raise ValueError('Git could not read this working tree.')
-        status = read('status', '--porcelain=v2', '-z', '--branch', '--no-renames',
+        status = read('status', '--porcelain=v2', '-z', '--branch', '--renames',
                       '--untracked-files=all', '--ignore-submodules=dirty')
-        headers = {}
-        for record in status.split('\0'):
-            if record.startswith('# '):
-                key, _, value = record[2:].partition(' ')
-                headers[key] = value
-            elif record:
-                repo.changes += 1
+        headers, repo.changed_files = parse_status(status)
         repo.branch = headers.get('branch.head', '')
         head = headers.get('branch.oid', '')
         if repo.branch == '(detached)':

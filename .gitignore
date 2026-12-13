@@ -222,11 +222,40 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Local Google OAuth and service account files
+# Local application data and backups
+DigitalAssistant/
+browser-profile/
+settings.json
+settings.json.*
+settings.before-*.json
+settings.tmp
+sent-reminders.json*
+*.backup
+*.bak
+
+# Credentials, tokens and browser stores
+.env.*
 client_secret*.json
-credentials.json
+client-secret*.json
+*credentials*.json
 credentials/
-google-sheets.json
-calendar-client.json
+secrets/
+secrets.json*
+*service-account*.json
+*service_account*.json
+google-sheets.json*
+calendar-client.json*
 calendar-token.dpapi*
-token.json
+*.dpapi
+token.json*
+tokens.json*
+*.pem
+*.key
+*.p12
+*.pfx
+Cookies
+Cookies-journal
+Login Data
+Login Data-journal
+Local State
+Web Data
